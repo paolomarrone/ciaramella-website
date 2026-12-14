@@ -9,6 +9,12 @@ python3 -m http.server 8000 --bind 127.0.0.1
 Open [the site](http://127.0.0.1:8000/) or [the Playground](http://127.0.0.1:8000/webide.html).
 Run `npm test` with Node.js 18 or later to check the examples, plots and graph layouts.
 
+## Keyboard
+
+Tab and Shift+Tab indent and outdent the current line or selection.
+Press Esc then Tab to leave the editor. Ctrl+/ toggles line comments.
+In the Playground, Ctrl+S downloads the active source file. Use Cmd on macOS.
+
 ## Signal graph
 
 Open [Three RC stages](http://127.0.0.1:8000/webide.html#example=rc_lowpass3).

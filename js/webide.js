@@ -147,6 +147,11 @@ $('#examples').onchange = e => {
 }
 $('#add').onclick = newFile
 $('#save').onclick = () => download(demo.project.filename, demo.project.code).click()
+demo.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key !== 's' || e.isComposing) return
+  e.preventDefault()
+  if (!e.repeat) $('#save').click()
+})
 $('#import').onclick = () => $('#file').click()
 $('#file').onchange = async e => {
   for (const file of e.target.files) {
