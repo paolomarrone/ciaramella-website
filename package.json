@@ -1,0 +1,9 @@
+{
+  "name": "ciaramella-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync.js",
+    "test": "node --test"
+  }
+}

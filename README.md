@@ -1,0 +1,62 @@
+# Ciaramella website
+
+Serve the repository over HTTPS or localhost. No build step is needed.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the site](http://127.0.0.1:8000/) or [the Playground](http://127.0.0.1:8000/webide.html).
+Run `npm test` with Node.js 18 or later to check the examples and plots.
+
+## Embed a runnable block
+
+```html
+<script type="module" src="/js/ciaramella-example.js"></script>
+
+<ciaramella-example entry="lowpass" controls="a" values="a=0.1"
+                    ranges="a=0.001:1:0.001" input="drums" plot="frequency">
+y = lowpass(x, a) {
+    y = a * x + (1 - a) * delay1(y)
+    @y = 0
+}
+</ciaramella-example>
+```
+
+Escape angle brackets in HTML, e.g. `include &lt;filters.crm&gt;`. For a built-in
+example use `<ciaramella-example example="saw"></ciaramella-example>`.
+
+| Attribute | Meaning |
+| --- | --- |
+| `entry` | Block to run |
+| `controls` | Comma-separated control names |
+| `values` | Initial settings, e.g. `fc=800,q=1` |
+| `ranges` | Slider bounds, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
+| `input` | drums, bass, arp, beat, synth, metal or bounce |
+| `plot` | frequency, impulse, waveform, samples, step, transfer, envelope or code |
+| `hide` | Space-separated parts to omit, e.g. `audio link` or `plot` |
+
+The component loads its assets relative to the module. To self-host it, copy
+`js/`, `assets/audio/`, `assets/fonts/` and `css/example.css` together.
+Include the Playground page and styles or set `hide="link"`. Cross-origin
+hosting needs CORS for these files. The compiler uses dynamic JavaScript and
+the preview uses blob URLs for the analysis worker and audio worklet.
+
+The play button beside a slider sweeps its range in both directions.
+Several sliders can run together, even with audio off. Drag a slider to take over.
+
+Only one example plays at a time. Editing stops playback. Plots run at
+48 kHz on a test signal, independently of the audio loop.
+
+## Sync Zampogna
+
+```sh
+npm run sync -- ../Zampogna
+npm test
+```
+
+Use a clean checkout. On a release tag, sync copies its browser bundle.
+For development, run `npm ci` in Zampogna first. Sync builds the compiler
+in memory and writes only to this site's `js/vendor/`. The snapshot includes
+the example sources and the commit ID. Slider ranges and listening presets
+live in [js/catalog.js](js/catalog.js).

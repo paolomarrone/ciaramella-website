@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Ciaramella</title>
+<link rel="icon" href="assets/images/favicon.ico">
+<link rel="stylesheet" href="css/main.css">
+<script type="module" src="js/components/site-shell.js"></script>
+<script type="module" src="js/ciaramella-example.js"></script>
+</head>
+<body>
+<site-nav></site-nav>
+<main class="wrap">
+<header class="intro">
+  <h1>Reference</h1>
+  <p>The Ciaramella language, the Zampogna compiler and the generated audio processors. For a hands-on introduction, start with the <a href="learn.html">tour</a>.</p>
+</header>
+<div class="docs">
+  <nav class="toc" aria-label="Reference sections"></nav>
+  <div>
+    <article id="assignments">
+      <h2>Assignments</h2>
+      <p>Each name has one definition in its scope. A name can appear before its definition. A program contains constants and blocks.</p>
+      <pre>half = 0.5
+
+y = average(a, b) {
+    y = sum * half
+    sum = a + b
+}</pre>
+      <p>End statements with a newline or a semicolon. <code>#</code> starts a comment. A trailing <code>...</code> continues a statement on the next line. Identifiers are case-sensitive and use letters, digits and underscores. The first character cannot be a digit.</p>
+    </article>
+    <article id="blocks">
+      <h2>Blocks</h2>
+      <p>The names on the left are outputs. Inputs are read-only. Each call creates an independent instance, including its delay state.</p>
+      <pre>mid, side = encode(l, r) {
+    mid = (l + r) * 0.5
+    side = (l - r) * 0.5
+}
+
+y = mono(l, r) {
+    y, _ = encode(l, r)
+}</pre>
+      <p>Match the output count when assigning a call. Use <code>_</code> to discard a value. Only a single-output call can be part of a larger expression. Blocks can be nested.</p>
+    </article>
+    <article id="expressions">
+      <h2>Expressions</h2>
+      <p>Write numbers as <code>2</code>, <code>0.25</code> or <code>1e-6</code>. The built-in <code>fs</code> gives the sample rate in Hz. Operators below are ordered from highest to lowest precedence.</p>
+      <table>
+        <tr><td>+ &nbsp; − &nbsp; !</td><td>Unary plus, minus, logical negation</td></tr>
+        <tr><td>* &nbsp; /</td><td>Multiplication and division</td></tr>
+        <tr><td>+ &nbsp; -</td><td>Addition and subtraction</td></tr>
+        <tr><td>&lt; &nbsp; &lt;= &nbsp; &gt; &nbsp; &gt;=</td><td>Comparison</td></tr>
+        <tr><td>== &nbsp; !=</td><td>Equality and inequality</td></tr>
+        <tr><td>&amp;&amp;</td><td>Logical AND</td></tr>
+        <tr><td>||</td><td>Logical OR</td></tr>
+      </table>
+    </article>
+    <article id="state">
+      <h2>Delay and reset</h2>
+      <p><code>delay1(y)</code> returns the previous sample of <code>y</code>. Use <code>@y</code> to specify the first value after reset. Every feedback cycle needs a delay.</p>
+      <ciaramella-example entry="difference" plot="impulse" input="arp">
+y = difference(x) {
+    now = x
+    y = now - delay1(now)
+    @now = 0
+}
+      </ciaramella-example>
+      <p>Set the initial value on a local variable or an output. To start at the incoming signal instead, use <code>@now = x</code>.</p>
+    </article>
+    <article id="branches">
+      <h2>Conditional blocks</h2>
+      <p>Both branches must assign the declared outputs. A delay inside a branch advances only while that branch runs. A delay outside it advances on every sample.</p>
+      <pre>y = gated(x, enabled) {
+    y = if (enabled &gt; 0.5) {
+        y = delay1(s)
+        s = x
+        @s = 0
+    } else {
+        y = 0
+    }
+}</pre>
+      <p>For input [1, 2, 3, 4] and enable values [1, 0, 1, 1], the output is [0, 0, 1, 3].</p>
+    </article>
+    <article id="includes">
+      <h2>Includes</h2>
+      <pre>include "voice.crm"
+include &lt;filters.crm&gt;</pre>
+      <p>Quoted paths are relative to the including file. Angle brackets search the <code>-I</code> directories in order, then the <a href="library.html">standard library</a>. Relative search paths start at the working directory.</p>
+      <p>Place each directive on its own line outside blocks. Files share one top-level scope. Each file loads once. Cycles are errors.</p>
+    </article>
+    <article id="math">
+      <h2>Math and externals</h2>
+      <p>Single-argument functions use the target math library.</p>
+      <pre>abs   atan   ceil   cos   exp   floor
+log   log10  log2   sin   sqrt  tan   tanh</pre>
+      <p>Two-argument functions are <code>atan2(y, x)</code>, <code>max(a, b)</code>, <code>min(a, b)</code> and <code>pow(x, y)</code>.</p>
+      <p>Bind a call to a target symbol with the same signature using <code>-B</code>. Supply C or C++ headers with <code>-H</code>. For example, with Brickworks on the C compiler's include path, use <code>-B tan=bw_tanf -H bw_math.h</code>.</p>
+      <p>A Ciaramella definition takes precedence. Unknown functions keep their names and need a target implementation. External functions with arguments must be pure. A zero-argument external call runs at most once per reset.</p>
+    </article>
+    <article id="cli">
+      <h2>Command line</h2>
+      <p>Install Zampogna with Node.js 18 or later. To compile the <a href="#assignments">average</a> block, save it in <code>mix.crm</code>.</p>
+      <pre>npm install -g zampogna
+zampogna -i average -t C mix.crm</pre>
+      <table>
+        <tr><td>-i block</td><td>Entry block, required.</td></tr>
+        <tr><td>-c gain,tone</td><td>Control inputs. Other inputs carry audio.</td></tr>
+        <tr><td>-V gain=1,tone=0.5</td><td>Initial values for controls.</td></tr>
+        <tr><td>-I dir</td><td>Library search directory. Repeat for more paths.</td></tr>
+        <tr><td>-B name=symbol</td><td>External function binding.</td></tr>
+        <tr><td>-H file.h</td><td>Additional C or C++ header.</td></tr>
+        <tr><td>-t target</td><td>C, cpp (default), js, d, MATLAB, VST2 or tibia.</td></tr>
+        <tr><td>-o path</td><td>Output directory. Defaults to build, with a subdirectory per target.</td></tr>
+        <tr><td>-d true</td><td>Print compiler diagnostics.</td></tr>
+      </table>
+      <p>This site uses the <a data-compiler href="https://github.com/paolomarrone/Zampogna">Zampogna source snapshot</a>. For matching behavior, including angle-bracket includes, run <code>npm ci</code> in that checkout and use <code>node src/zampogna-cli.js</code> in place of <code>zampogna</code>.</p>
+    </article>
+    <article id="api">
+      <h2>JavaScript API</h2>
+      <pre>const { compile } = require('zampogna')
+const source = 'y = amp(x, g) { y = x * g; }'
+const files = compile(source, 'amp', 'C', {
+    controls: ['g'], initial: { g: 0.5 }
+})
+
+for (const { name, str } of files)
+    console.log(name, str)</pre>
+      <p>The options object also accepts <code>filename</code>, <code>includePaths</code>, <code>bindings</code> and <code>headers</code>. For virtual files provide a unique path through <code>resolve(from, name)</code> and source text through synchronous <code>readFile(path)</code>.</p>
+    </article>
+    <article id="execution">
+      <h2>Execution model</h2>
+      <p>Zampogna computes a static schedule. It can share common expressions within one branch and rate. Expressions that depend only on controls run on changes, outside the audio loop.</p>
+      <p>In C, call <code>&lt;block&gt;_init</code> once per instance. C++ initializes on construction. Set the sample rate before the first buffer. Changing it updates coefficients and preserves delay state. Reset initializes live delays on the next buffer.</p>
+    </article>
+    <article id="plots">
+      <h2>Browser plots</h2>
+      <p>The plots run the generated JavaScript at 48 kHz. Playback uses the audio device's sample rate. Each measurement starts from reset.</p>
+      <ul>
+        <li>Frequency shows the magnitude of an 8192-sample impulse response from 20 Hz to 20 kHz. Interpret it as a frequency response only for linear time-invariant systems.</li>
+        <li>Impulse shows the first samples after a unit impulse. Waveform uses a 300 Hz sine for effects and displays the oscillator output for generators.</li>
+        <li>Transfer sweeps −1 to +1 for memoryless blocks. Multiple inputs receive the same test signal.</li>
+      </ul>
+    </article>
+  </div>
+</div>
+</main>
+<site-footer></site-footer>
+</body>
+</html>

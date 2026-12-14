@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A tour of Ciaramella · Ciaramella</title>
+<link rel="icon" href="assets/images/favicon.ico">
+<link rel="stylesheet" href="css/main.css">
+<script type="module" src="js/components/site-shell.js"></script>
+<script type="module" src="js/ciaramella-example.js"></script>
+</head>
+<body>
+<site-nav></site-nav>
+<main class="wrap">
+<header class="intro">
+  <h1>A tour of Ciaramella</h1>
+  <p>Eleven small experiments in audio DSP. Edit any block, listen to the result and inspect the generated C. Reset restores the original example.</p>
+</header>
+<div class="docs">
+  <nav class="toc" aria-label="Lessons"></nav>
+  <div class="tour">
+    <article id="signals">
+      <h2>Signals and arithmetic</h2>
+      <p>Each sample enters <code>amp</code> as <code>x</code> and leaves as <code>y</code>. Multiply by a constant to change the amplitude. Press Play to hear a drum loop.</p>
+      <ciaramella-example entry="amp" plot="waveform">
+y = amp(x) {
+    y = 0.5 * x
+}
+      </ciaramella-example>
+      <p class="try">Change <code>0.5</code> to <code>-0.5</code>. The waveform flips. Can you hear the difference?</p>
+    </article>
+    <article id="controls">
+      <h2>Controls</h2>
+      <p>A control changes between audio buffers. Here <code>level</code> sets the gain for both channels. <code>position</code> moves the balance from left to right.</p>
+      <ciaramella-example example="stereo_amp"></ciaramella-example>
+      <p class="try">Move the balance all the way left. The right output falls to zero. <code>one_pole</code> smooths each change over time.</p>
+    </article>
+    <article id="blocks">
+      <h2>Reusable blocks</h2>
+      <p>A block defines a relationship between inputs and outputs. Name the intermediate signals once. The compiler works out which values to compute first.</p>
+      <ciaramella-example entry="mix" controls="blend" values="blend=0.25" plot="waveform" input="arp">
+y = mix(left, right, blend) {
+    y = a + b
+    a = scale(left, 1 - blend)
+    b = scale(right, blend)
+}
+
+y = scale(x, gain) {
+    y = x * gain
+}
+      </ciaramella-example>
+      <p class="try">Change the sum to <code>a - b</code>. At the midpoint anything common to both channels cancels. The plot sends the same sine to both inputs.</p>
+    </article>
+    <article id="feedback">
+      <h2>State and feedback</h2>
+      <p>A lowpass mixes the current input with the previous output. <code>delay1(y)</code> reads that output and <code>@y</code> gives it a starting value.</p>
+      <ciaramella-example entry="lowpass" controls="a" values="a=0.1" ranges="a=0.001:1:0.001">
+y = lowpass(x, a) {
+    y = a * x + (1 - a) * delay1(y)
+    @y = 0
+}
+      </ciaramella-example>
+      <p class="try">Select Impulse. The first three samples are 0.1, 0.09 and 0.081. Lower <code>a</code> to 0.02 and watch the tail grow. At 1, the input passes through unchanged.</p>
+    </article>
+    <article id="outputs">
+      <h2>Multiple outputs</h2>
+      <p>A crossover splits the signal into low and high frequencies. Assign both outputs at once. Use <code>_</code> when you only need one.</p>
+      <ciaramella-example entry="split" controls="fc" values="fc=800" ranges="fc=30:8000:1:Hz">
+include &lt;filters.crm&gt;
+
+low, high = split(x, fc) {
+    low = lp1(x, fc)
+    high = x - low
+}
+      </ciaramella-example>
+      <p class="try">Listen on headphones. Move <code>fc</code> to send more bass or treble to either side. Adding the two outputs recovers the original signal.</p>
+    </article>
+    <article id="conditions">
+      <h2>Conditional execution</h2>
+      <p>This sample-and-hold takes every other sample. Only the selected branch advances its state. Bypass pauses both the clock and the held sample.</p>
+      <ciaramella-example example="sample_hold"></ciaramella-example>
+      <p class="try">Toggle bypass. Compare the staircase with the input ramp. Change <code>@take</code> to 0 to shift the sampling phase.</p>
+    </article>
+    <article id="library">
+      <h2>The DSP library</h2>
+      <p>Use <code>include &lt;eq.crm&gt;</code> to bring the EQ blocks into scope. This three-band EQ chains a low shelf, a bell and a high shelf. All four sliders are in dB.</p>
+      <ciaramella-example example="eq3"></ciaramella-example>
+      <p class="try">Cut the middle band and change its center frequency from 1000 to 2000 Hz. Find the new dip on the graph.</p>
+    </article>
+    <article id="nonlinear">
+      <h2>Nonlinear functions</h2>
+      <p>Drive a signal through <code>tanh</code> to round off its peaks. The transfer curve plots the output against inputs from −1 to +1.</p>
+      <ciaramella-example entry="drive" controls="amount" values="amount=2" ranges="amount=0.1:12:0.1" input="bass" plot="transfer">
+y = drive(x, amount) {
+    y = tanh(x * amount) / tanh(amount)
+}
+      </ciaramella-example>
+      <p class="try">Increase the drive. The curve gets steeper around zero and flatter near the peaks. Listen for new harmonics.</p>
+    </article>
+    <article id="synthesis">
+      <h2>Sound synthesis</h2>
+      <p>Generators need no audio input. The first phase generator sets the pitch. The second opens the envelope for half a second on each beat.</p>
+      <ciaramella-example entry="voice" controls="hz,attack" values="hz=220,attack=0.03" ranges="hz=55:880:1:Hz,attack=0.001:0.4:0.001:s" plot="waveform">
+include &lt;osc.crm&gt;
+include &lt;env.crm&gt;
+
+y = voice(hz, attack) {
+    phase, step = phase_gen(hz)
+    clock, _ = phase_gen(1)
+    env = adsr(clock &lt; 0.5, attack, 0.1, 0.6, 0.2)
+    y = env * osc_saw(phase, step)
+}
+      </ciaramella-example>
+      <p class="try">Replace <code>osc_saw(phase, step)</code> with <code>osc_pulse(phase, step, 0.25)</code>. Keep the pitch fixed and compare the timbres.</p>
+    </article>
+    <article id="wdf">
+      <h2>Wave digital filters</h2>
+      <p>Connect a resistor, a capacitor and a voltage source through a series adaptor. Each element reflects an incoming wave. The capacitor introduces a one-sample delay, so the compiler can schedule this feedback loop.</p>
+      <ciaramella-example example="rc_lowpass"></ciaramella-example>
+      <p class="try">Replace <code>0.5 * (aC + bC)</code> with <code>0.5 * (aR + bR)</code> to measure the resistor voltage. What happens to the low frequencies?</p>
+    </article>
+    <article id="generation">
+      <h2>Code generation</h2>
+      <p>The compiler can calculate a gain once per control change. Open C code and find the call to <code>powf</code> above the sample loop.</p>
+      <ciaramella-example entry="volume" controls="db" values="db=-6" ranges="db=-48:6:0.1:dB" plot="code">
+y = volume(x, db) {
+    y = x * pow(10, db / 20)
+}
+      </ciaramella-example>
+      <p class="try">Open the example in the Playground with the arrow. Export C to get the implementation and header, or try a different target.</p>
+      <p>Save the block as <code>volume.crm</code> to build it locally.</p>
+      <pre>npm install -g zampogna
+zampogna -i volume -c db -V db=-6 -t C volume.crm</pre>
+      <p>Next, browse the <a href="examples.html">examples</a> or explore the <a href="reference.html">language reference</a>.</p>
+    </article>
+  </div>
+</div>
+</main>
+<site-footer></site-footer>
+</body>
+</html>

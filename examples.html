@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examples · Ciaramella</title>
+<link rel="icon" href="assets/images/favicon.ico">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/examples.css">
+<script type="module" src="js/components/site-shell.js"></script>
+<script type="module" src="js/ciaramella-example.js"></script>
+<script type="module" src="js/examples.js"></script>
+</head>
+<body>
+<site-nav></site-nav>
+<main class="wrap">
+<header class="intro">
+  <h1>Examples</h1>
+  <p>Play a synth, shape a drum loop or explore a circuit. Open any example in the Playground to export the code.</p>
+</header>
+<div class="docs">
+  <nav class="chooser" aria-label="Examples"></nav>
+  <section class="selection">
+    <select aria-label="Choose an example"></select>
+    <h2></h2>
+    <p class="description"></p>
+    <ciaramella-example example="saw"></ciaramella-example>
+    <div class="more">
+      <a class="source" href="https://github.com/paolomarrone/Zampogna">Source <span data-icon="external"></span></a>
+      <a class="next"></a>
+    </div>
+    <p class="credit">The Brickworks examples are independent Ciaramella reimplementations of <a href="https://github.com/Orastron/brickworks/tree/f412e503a08c3ee2656561890eef64365b5a76b7/examples">Orastron's original synths and effects</a>.</p>
+  </section>
+</div>
+</main>
+<site-footer></site-footer>
+</body>
+</html>

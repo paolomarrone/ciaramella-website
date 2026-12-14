@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSP library · Ciaramella</title>
+<link rel="icon" href="assets/images/favicon.ico">
+<link rel="stylesheet" href="css/main.css">
+<script type="module" src="js/components/site-shell.js"></script>
+<script type="module" src="js/ciaramella-example.js"></script>
+</head>
+<body>
+<site-nav></site-nav>
+<main class="wrap">
+<header class="intro">
+  <h1>DSP library</h1>
+  <p>Nine modules of wave digital elements and DSP blocks, including a free reimplementation of selected <a href="https://www.orastron.com/algorithms">Orastron Brickworks</a> algorithms.</p>
+</header>
+<div class="docs">
+  <nav class="toc" aria-label="Modules"></nav>
+  <div>
+    <article id="filters">
+      <h2>Filters</h2>
+      <p>Set the cutoff <code>fc</code> in Hz between zero and half the sample rate. The quality factor <code>q</code> must be positive.</p>
+      <ciaramella-example entry="filter" controls="fc,q" values="fc=1000,q=0.707" ranges="fc=30:12000:1:Hz,q=0.2:8:0.001">
+include &lt;filters.crm&gt;
+
+y = filter(x, fc, q) {
+    y = lp2(x, fc, q)
+}
+      </ciaramella-example>
+      <table>
+        <tr><td>lp1(x, fc)<br>hp1(x, fc)<br>ap1(x, fc)</td><td>First-order lowpass, highpass and allpass.</td></tr>
+        <tr><td>lp, bp, hp = svf(x, fc, q)</td><td>State variable filter with three outputs. Bandpass gain at cutoff equals q.</td></tr>
+        <tr><td>lp2(x, fc, q)<br>bp2(x, fc, q)<br>hp2(x, fc, q)</td><td>Second-order lowpass, bandpass and highpass.</td></tr>
+        <tr><td>notch(x, fc, q)<br>ap2(x, fc, q)</td><td>Band reject and second-order allpass.</td></tr>
+        <tr><td>mm1(x, fc, cx, clp)<br>mm2(x, fc, q, cx, clp, cbp, chp)</td><td>Weighted mix of the input and filter outputs.</td></tr>
+        <tr><td>prewarp(fc)<br>lp1_g(x, g)<br>svf_g(x, g, k)</td><td>Use precomputed g = tan(π fc / fs) and k = 1 / q.</td></tr>
+      </table>
+    </article>
+    <article id="eq">
+      <h2>Equalizers</h2>
+      <p>Shelves reach half the specified dB gain at <code>fc</code>. A peak reaches the full gain there.</p>
+      <ciaramella-example entry="bell" controls="fc,q,db" values="fc=1200,q=1,db=8" ranges="fc=30:12000:1:Hz,q=0.1:8:0.01,db=-18:18:0.1:dB">
+include &lt;eq.crm&gt;
+
+y = bell(x, fc, q, db) {
+    y = peak(x, fc, q, db)
+}
+      </ciaramella-example>
+      <table>
+        <tr><td>ls1(x, fc, db)<br>hs1(x, fc, db)</td><td>First-order low and high shelves.</td></tr>
+        <tr><td>ls2(x, fc, q, db)<br>hs2(x, fc, q, db)</td><td>Second-order low and high shelves.</td></tr>
+        <tr><td>peak(x, fc, q, db)</td><td>Bell filter. Increase q for a narrower peak.</td></tr>
+        <tr><td>db_to_lin(db)</td><td>Linear amplitude ratio, 10 raised to the power db / 20.</td></tr>
+      </table>
+    </article>
+    <article id="iir">
+      <h2>IIR sections</h2>
+      <p>For a denominator of 1 + a₁ z⁻¹ + a₂ z⁻², pass the coefficients with their original signs. Keep the poles inside the unit circle.</p>
+      <ciaramella-example entry="pole" controls="a" values="a=0.8" ranges="a=0:0.999:0.001" plot="impulse">
+include &lt;iir.crm&gt;
+
+y = pole(x, a) {
+    y = iir1(x, 1 - a, 0, -a)
+}
+      </ciaramella-example>
+      <table>
+        <tr><td>iir1(x, b0, b1, a1)</td><td>First-order section.</td></tr>
+        <tr><td>iir2(x, b0, b1, b2, a1, a2)</td><td>Biquad with normalized denominator.</td></tr>
+      </table>
+    </article>
+    <article id="wdf">
+      <h2>Wave digital filters</h2>
+      <p>Voltage waves use <code>a</code> for the incident wave, <code>b</code> for the reflected wave and <code>R0</code> for port resistance. Port voltage is (a + b) / 2.</p>
+      <ciaramella-example example="rl_split"></ciaramella-example>
+      <table>
+        <tr><td>b, R0 = wdf_resistor(a, R)</td><td>Resistance in Ω.</td></tr>
+        <tr><td>b, R0 = wdf_capacitor(a, C)</td><td>Capacitance in F.</td></tr>
+        <tr><td>b, R0 = wdf_inductor(a, L)</td><td>Inductance in H.</td></tr>
+        <tr><td>b = wdf_voltage_source_root(a, voltage)</td><td>Source voltage in V.</td></tr>
+      </table>
+      <p>Adaptors take the parent wave first, followed by the child waves and their port resistances. The last output is the resistance seen by the parent.</p>
+      <pre>bu, bl, br, R0 = wdf_3port_series(au, al, ar, Rl, Rr)
+bu, bl, br, R0 = wdf_3port_parallel(au, al, ar, Rl, Rr)
+bu, b1, b2, b3, R0 = wdf_4port_series(au, a1, a2, a3, R1, R2, R3)
+bu, b1, b2, b3, R0 = wdf_4port_parallel(au, a1, a2, a3, R1, R2, R3)</pre>
+    </article>
+    <article id="osc">
+      <h2>Oscillators</h2>
+      <p>Pass both outputs of <code>phase_gen</code> to the oscillator for antialiasing. Apply <code>osc_filt</code> once after mixing.</p>
+      <ciaramella-example entry="pulse" controls="hz,width" values="hz=300,width=0.25" ranges="hz=55:2000:1:Hz,width=0.01:0.99:0.01" plot="waveform">
+include &lt;osc.crm&gt;
+
+y = pulse(hz, width) {
+    p, s = phase_gen(hz)
+    y = osc_filt(osc_pulse(p, s, width))
+}
+      </ciaramella-example>
+      <table>
+        <tr><td>phase, step = phase_gen(hz)</td><td>Phase in cycles and increment in cycles per sample. Frequency is clamped to 0–fs/2.</td></tr>
+        <tr><td>phase_accum(step)</td><td>Phase wrapped to [0, 1).</td></tr>
+        <tr><td>osc_saw(phase, step)</td><td>Rising sawtooth.</td></tr>
+        <tr><td>osc_pulse(phase, step, width)</td><td>Pulse with duty cycle from 0 to 1.</td></tr>
+        <tr><td>osc_tri(phase, step, slope)</td><td>Triangle with peak at slope, clamped to 0.001–0.999.</td></tr>
+        <tr><td>osc_filt(x)</td><td>High-frequency compensation.</td></tr>
+        <tr><td>blep(distance, step)<br>blamp(distance, step)</td><td>Corrections for jumps in value or slope.</td></tr>
+      </table>
+    </article>
+    <article id="noise">
+      <h2>Noise</h2>
+      <p><code>white_noise()</code> produces bipolar white noise. Two generators started together produce identical sequences. <code>pink_filt(x)</code> shapes the spectrum towards pink noise.</p>
+      <ciaramella-example entry="noise" controls="pink" values="pink=0.6" plot="waveform">
+include &lt;noise.crm&gt;
+include &lt;mix.crm&gt;
+
+y = noise(pink) {
+    x = white_noise()
+    y = dry_wet(x, 5 * pink_filt(x), pink)
+}
+      </ciaramella-example>
+    </article>
+    <article id="env">
+      <h2>Envelope</h2>
+      <p><code>adsr(gate, attack, decay, sustain, release)</code> takes times in seconds and sustain from 0 to 1. A positive gate starts the attack at the current level. Release time runs from sustain to zero.</p>
+      <ciaramella-example entry="chop" controls="attack,decay,sustain,release" values="attack=0.08,decay=0.15,sustain=0.6,release=0.2" ranges="attack=0:0.3:0.01:s,decay=0:0.3:0.01:s,release=0:0.4:0.01:s" plot="envelope" input="arp">
+include &lt;env.crm&gt;
+include &lt;osc.crm&gt;
+
+y = chop(x, attack, decay, sustain, release) {
+    p, _ = phase_gen(1)
+    y = x * adsr(p &lt; 0.6, attack, decay, ...
+                 sustain, release)
+}
+      </ciaramella-example>
+      <p>The plot uses a constant input of 1. The gate closes at 600 ms.</p>
+    </article>
+    <article id="control">
+      <h2>Control</h2>
+      <p>Times are in seconds. Zero smoothing time passes the input through. A slew rate of zero freezes movement in that direction.</p>
+      <ciaramella-example entry="smooth" controls="tau" values="tau=0.02" ranges="tau=0:0.1:0.001:s" plot="step">
+include &lt;control.crm&gt;
+
+y = smooth(x, tau) {
+    y = one_pole(x, tau)
+}
+      </ciaramella-example>
+      <table>
+        <tr><td>one_pole(x, tau)</td><td>Exponential smoothing with time constant tau.</td></tr>
+        <tr><td>one_pole_asym(x, up, down)</td><td>Independent rise and fall times.</td></tr>
+        <tr><td>env_follow(x, attack, release)</td><td>Smooth the absolute value of x.</td></tr>
+        <tr><td>slew_lim(x, up, down)</td><td>Limit rise and fall in units per second.</td></tr>
+      </table>
+    </article>
+    <article id="mix">
+      <h2>Mixing</h2>
+      <p>Position runs from −1 (left) to +1 (right). Listen on headphones to compare the two channels.</p>
+      <ciaramella-example entry="stereo" controls="position" values="position=-0.2" ranges="position=-1:1:0.01" plot="waveform">
+include &lt;mix.crm&gt;
+
+l, r = stereo(x, position) {
+    l, r = pan(x, position)
+}
+      </ciaramella-example>
+      <table>
+        <tr><td>gain(x, level)</td><td>Linear amplitude gain.</td></tr>
+        <tr><td>dry_wet(dry, wet, mix)</td><td>Linear blend from dry (0) to wet (1).</td></tr>
+        <tr><td>l, r = pan(x, position)</td><td>Mono to stereo, −3 dB per channel at center.</td></tr>
+        <tr><td>l, r = balance(xl, xr, position)</td><td>Stereo balance with unity gain at center.</td></tr>
+      </table>
+    </article>
+  </div>
+</div>
+</main>
+<site-footer></site-footer>
+</body>
+</html>

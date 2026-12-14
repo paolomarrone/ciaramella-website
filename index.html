@@ -1,160 +1,66 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ciaramella</title>
+<title>Ciaramella · Audio DSP language</title>
 <link rel="icon" href="assets/images/favicon.ico">
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/index.css">
-<script src="js/components/site-shell.js" defer></script>
+<script type="module" src="js/components/site-shell.js"></script>
+<script type="module" src="js/ciaramella-example.js"></script>
+<script type="module" src="js/home.js"></script>
 </head>
-
 <body>
-<site-nav current-page="home"></site-nav>
-
-<main class="site-main">
-  <div class="page-container section-stack">
-    <section class="panel-card is-dark hero-panel">
-      <h1 class="title is-1 has-text-light">Ciaramella</h1>
-      <p class="subtitle hero-subtitle">A declarative language for audio DSP.</p>
-
-      <ul class="feature-list">
-        <li><span class="feature-chip">Minimalistic</span></li>
-        <li><span class="feature-chip">Data flow</span></li>
-        <li><span class="feature-chip">Declarative</span></li>
-        <li><span class="feature-chip">Modular</span></li>
-      </ul>
-
-      <div class="hero-actions" aria-label="Primary actions">
-        <a class="button is-primary is-large" href="webide.html">Try Ciaramella Online</a>
-        <button
-          type="button"
-          class="install-cta"
-          data-copy-text="npm i zampogna"
-          aria-label="Install Zampogna from npm"
-        >
-          <span class="install-cta-label">npm</span>
-          <code>npm i zampogna</code>
-        </button>
-      </div>
-    </section>
-
-    <section class="panel-card content-panel content">
-      <h2 class="title is-3">Getting Started</h2>
-      <p>Ciaramella aims to be minimal and essential, therefore its syntax is extremely simple.</p>
-
-      <h4 class="title is-4">Assignments</h4>
-      <p>Assignments are in the form:</p>
-      <div class="code-block"><pre>variable = expression</pre></div>
-      <p>or:</p>
-      <div class="code-block"><pre>var1, var2 = expression</pre></div>
-      <p>An assignment also declares the variables, so the same variable cannot be assigned twice.</p>
-
-      <h4 class="title is-4">Custom Block Definition</h4>
-      <p>The user can define reusable custom composite blocks, similar to defining functions in C:</p>
-      <div class="code-block"><pre>y = my_mixer (x1, x2) {
-	tmp = x1 + x2
-	y = tmp * 0.5
-}</pre></div>
-      <p>It defines a block called <strong>my_mixer</strong> which takes 2 inputs and outputs 1 value. Within its body it is possible to create new temporary variables.</p>
-      <p>Blocks with multiple outputs are supported too:</p>
-      <div class="code-block"><pre>y1, y2 = my_stereo_gain (x1, x2, vol1, vol2) {
-	y1 = x1 * vol1
-	y2 = x2 * vol2
-}</pre></div>
-
-      <h4 class="title is-4">Expressions</h4>
-      <p>Expressions follow a conventional syntax. You can use standard arithmetic operations and composite blocks defined by the user:</p>
-      <div class="code-block"><pre>sum = a + b + (d * e) / 2
-mix = 0.5 * my_mixer(a, b)
-t1, t2 = my_stereo_gain (a, b, 0.2, 0.7)</pre></div>
-      <p>Using a composite block like <strong>my_mixer</strong> or <strong>my_stereo_gain</strong> is called <strong>block instantiation</strong> in Ciaramella terminology. Blocks with multiple outputs cannot be used directly inside other expressions.</p>
-
-      <h4 class="title is-4">Delay</h4>
-      <p>Ciaramella comes with the <strong>delay1</strong> (unitary delay) operator to access the previous value of a variable. It is necessary to create loops:</p>
-      <div class="code-block"><pre>y = lp (x) {
-	y = delay1(y) + 0.1 * (x - delay1(y))
-	@y = 0
-}</pre></div>
-      <p>The <strong>@</strong> operator sets the initial value of the variable. It is needed for the first iteration. The example above implements a basic low-pass filter.</p>
-
-      <h4 class="title is-4">A Complete Program</h4>
-      <p>The following example shows the implementation of some trivial multiple-pole low-pass filters:</p>
-      <div class="code-block"><pre>b = 0.1
-y = lp (x) {
-	y_z1 = delay1(y)
-	y = y_z1 + b * (x - y_z1)
-	@y = 0
-}
-
-y = lp3 (x) {
-	y = lp (lp(lp(x)))
-}
-
-yL, yR = lp3stereo (xL, xR, volumeL, volumeR) {
-	yL = lp3 (xL) * volumeL
-	yR = lp3 (xR) * volumeR
-}</pre></div>
-
-      <h4 class="title is-4">If-Then-Else</h4>
-      <p>Conditional constructs are defined like blocks while preserving the same declarative style:</p>
-      <div class="code-block"><pre>y = decimator(x) {
-	y, s = if (delay1(s)) {
-		y = x
-		s = 0
-	} else {
-		y = delay1(t)
-		s = 1
-	}
-	t = y
-	@s = 1
-	@y = 0
-}</pre></div>
-
-      <p>A useful feature is that state can be used inside branches:</p>
-      <div class="code-block"><pre>y = saw_generator(enable, frequency) {
-	y = if (enable &gt; 0.5) {
-		phaseInc = mapFreq(frequency) / fs
-		phase = frac(delay1(phase) + phaseInc)
-		@phase = 0
-		y = 2 * phase - 1
-	} else {
-		y = 0
-	}
-}
-
-y = mapFreq (fr) {
-	y = fr * fr * fr * 10000 + 20
-}
-
-# Only for fs &gt;= 10020
-y = frac (x) {
-	y = if (x &gt;= 1) {
-		y = x - 1
-	} else {
-		y = x
-	}
-}</pre></div>
-      <p>Here, <strong>phase</strong> is only visible inside the first branch and gets updated only when the condition is met.</p>
-
-      <hr class="section-divider">
-
-      <h2 class="title is-2">Compilation</h2>
-      <p>The compiler developed for Ciaramella is called <strong>Zampogna</strong> and it is available on <a href="https://github.com/paolomarrone/Zampogna" target="_blank" rel="noreferrer">GitHub</a>. It ships with a command-line interface for Node.js. Alternatively, you can use the <a href="webide.html">web playground</a> to write code, compile it, and immediately hear the result.</p>
-      <p>To compile the previous example from a file called <code>lp.crm</code>:</p>
-      <div class="code-block"><pre>zampogna -i lp3stereo -c volumeL,volumeR -t cpp lp.crm</pre></div>
-      <p>The <code>-i lp3stereo</code> flag selects the initial block (similar to <code>main</code> in C). The <code>-c volumeL,volumeR</code> flag tells the compiler that <code>volumeL</code> and <code>volumeR</code> are user controls and not audio signals.</p>
-
-      <hr class="section-divider">
-
-      <h2 class="title is-2">Further Info</h2>
-      <p>For the history and motivation behind the project, you can read <a href="https://www.orastron.com/blog/ciaramella-smc" target="_blank" rel="noreferrer">this blog post</a>.</p>
-      <p>For questions, contact <a href="mailto:info@orastron.com">info@orastron.com</a>.</p>
-    </section>
+<site-nav></site-nav>
+<main class="wrap">
+<section class="hero">
+  <div>
+    <h1>Ciaramella</h1>
+    <p>A declarative language for audio DSP.</p>
+    <div class="actions">
+      <a class="button primary" href="learn.html">Start learning <span data-icon="arrow"></span></a>
+      <button class="button" data-copy title="Copy install command"><code>npm i -g zampogna</code><span data-icon="copy"></span></button>
+    </div>
   </div>
+  <svg class="wave" aria-hidden="true" viewBox="0 0 600 270"></svg>
+</section>
+<section class="demo">
+  <div class="demo-title">
+    <h2>One-pole lowpass</h2>
+    <p>Drag or animate <code>a</code> to sweep the cutoff.</p>
+    <a href="learn.html#feedback">How it works <span data-icon="arrow"></span></a>
+  </div>
+  <ciaramella-example entry="lowpass" controls="a" values="a=0.1" ranges="a=0.001:1:0.001" input="drums" plot="frequency">
+y = lowpass(x, a) {
+    y = a * x + (1 - a) * delay1(y)
+    @y = 0
+}
+  </ciaramella-example>
+</section>
+<section class="traits" aria-label="Key traits">
+  <div>
+    <svg viewBox="0 0 32 32"><path d="M4 10h24M4 21h24"/><circle cx="11" cy="10" r="4"/><circle cx="22" cy="21" r="4"/></svg>
+    <h3>Declarative</h3>
+    <p>Write the equations. Zampogna determines the execution order.</p>
+  </div>
+  <div>
+    <svg viewBox="0 0 32 32"><path d="M2 23h5V9h8v14h8V9h7"/></svg>
+    <h3>Synchronous data flow</h3>
+    <p>Describe one sample at a time. Use <code>delay1</code> to carry state forward.</p>
+  </div>
+  <div>
+    <svg viewBox="0 0 32 32"><path d="m11 7-8 9 8 9m10-18 8 9-8 9"/></svg>
+    <h3>Minimalistic</h3>
+    <p>Learn the <a href="reference.html">language</a> in a few blocks, from assignments to feedback.</p>
+  </div>
+  <div>
+    <svg viewBox="0 0 32 32"><path d="M4 4h9v9H4zm15 0h9v9h-9zM4 19h9v9H4zm15 0h9v9h-9z"/></svg>
+    <h3>Modular</h3>
+    <p>Combine your own blocks with filters, oscillators and more from the <a href="library.html">DSP library</a>.</p>
+  </div>
+</section>
 </main>
-
 <site-footer></site-footer>
 </body>
 </html>

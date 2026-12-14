@@ -1,60 +1,58 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ciaramella Scientific Publications</title>
+<title>Research · Ciaramella</title>
 <link rel="icon" href="assets/images/favicon.ico">
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/papers.css">
-<script src="js/components/site-shell.js" defer></script>
+<script type="module" src="js/components/site-shell.js"></script>
 </head>
-
 <body>
-<site-nav current-page="papers"></site-nav>
-
-<main class="site-main">
-  <div class="page-container">
-    <section class="panel-card papers-panel content">
-      <h1 class="title is-3">Scientific Publications</h1>
-
-      <div class="papers-list">
-        <article class="paper-card">
-          <p>Paolo Marrone, Stefano D'Angelo, Federico Fontana, Gennaro Costagliola, Gabriele Puppis</p>
-          <p class="paper-title has-text-weight-semibold is-size-5">Ciaramella: A Synchronous Data Flow Programming Language For Audio DSP</p>
-          <p>in <i>Sound and Music Computing Conference</i>, 2022</p>
-          <p>Ciaramella is a new audio DSP programming language, featuring a fully declarative syntax and the synchronous data flow computational model. We developed a compiler, Zampogna, which translates Ciaramella code to C++ and MATLAB. We demonstrate that our solution allows to naturally represent and correctly schedule highly interdependent DSP systems such as Wave Digital Filters.</p>
-          <a class="paper-link" href="https://zenodo.org/record/6573430/files/53.pdf" target="_blank" rel="noreferrer">PDF</a>
-        </article>
-
-        <article class="paper-card">
-          <p>Paolo Marrone</p>
-          <p class="paper-title has-text-weight-semibold is-size-5">A Web Playground for Ciaramella</p>
-          <p>in <i>Colloqui di Informatica Musicale</i>, 2022</p>
-          <p>We implemented a web playground for coding in Ciaramella, compiling and instantly generating working Web Audio plugin prototypes. To make that possible, the compiler, Zampogna, which is written in JavaScript, was embedded in a web page and extended to emit JavaScript output. We developed a simple graphical user interface targeting both domain experts and newcomers.</p>
-          <a class="paper-link" href="https://air.uniud.it/bitstream/11390/1260284/1/XXIII_CIM_2022_paper_2108.pdf" target="_blank" rel="noreferrer">PDF</a>
-        </article>
-
-        <article class="paper-card">
-          <p>Paolo Marrone, Stefano D'Angelo, Federico Fontana</p>
-          <p class="paper-title has-text-weight-semibold is-size-5">Introducing Stateful Conditional Branching in Ciaramella</p>
-          <p>in <i>Sound and Music Computing Conference</i>, 2023</p>
-          <p>Mixing control and data flow comes with both theoretical and practical problems. We found a solution to implement conditional blocks in the SDF model, and we designed a syntax to express if-then-else blocks in Ciaramella while respecting the declarative and data-flow paradigms. Additionally, the branches can have internal state and memory, which is rare in this kind of language.</p>
-          <a class="paper-link" href="https://air.uniud.it/bitstream/11390/1252704/1/smc_official.pdf" target="_blank" rel="noreferrer">PDF</a>
-        </article>
-
-        <article class="paper-card">
-          <p>Paolo Marrone, Stefano D'Angelo, Federico Fontana</p>
-          <p class="paper-title has-text-weight-semibold is-size-5">PIPES: A Networked Rapid Development Protocol for Sound Applications</p>
-          <p>in <i>Proceedings of the 27th International Conference on Digital Audio Effects (DAFx24), Guildford, Surrey, UK, September 3-7</i>, 2024</p>
-          <p>PIPES is an experimental, networked, and distributed model designed for rapid development, compilation, and deployment of audio applications. A key feature is its strict separation of roles through three specialized node types: orchestration, compilation, and execution. Each node focuses on its designated task, enabling a streamlined process. PIPES also includes audio module abstraction and hot-swapping features, enabling real-time adaptability. As a proof of concept, a PIPES network was implemented with a Ciaramella node.</p>
-          <a class="paper-link" href="https://dafx.de/paper-archive/2024/papers/DAFx24_paper_35.pdf" target="_blank" rel="noreferrer">PDF</a>
-        </article>
-      </div>
-    </section>
+<site-nav></site-nav>
+<main class="wrap">
+<header class="intro">
+  <h1>Research</h1>
+  <p>Selected publications on Ciaramella. For the origins of the language, read <a href="https://www.orastron.com/blog/ciaramella-smc">the project story</a>.</p>
+</header>
+<article class="paper">
+  <p class="venue" title="Proceedings of the 27th International Conference on Digital Audio Effects (DAFx24), Guildford, Surrey, UK, September 3-7">DAFx 2024</p>
+  <div>
+    <h2>PIPES: A Networked Rapid Development Protocol for Sound Applications</h2>
+    <p class="authors">Paolo Marrone, Stefano D'Angelo, Federico Fontana</p>
+    <p>A protocol for networked audio development, with a Ciaramella node for rapid prototyping and hot swapping.</p>
   </div>
+  <a class="button" href="https://dafx.de/paper-archive/2024/papers/DAFx24_paper_35.pdf">PDF <span data-icon="external"></span></a>
+</article>
+<article class="paper">
+  <p class="venue" title="Sound and Music Computing Conference">SMC 2023</p>
+  <div>
+    <h2>Introducing Stateful Conditional Branching in Ciaramella</h2>
+    <p class="authors">Paolo Marrone, Stefano D'Angelo, Federico Fontana</p>
+    <p>A model for combining conditional execution with local state in synchronous data flow programs.</p>
+  </div>
+  <a class="button" href="https://air.uniud.it/bitstream/11390/1252704/1/smc_official.pdf">PDF <span data-icon="external"></span></a>
+</article>
+<article class="paper">
+  <p class="venue" title="Colloqui di Informatica Musicale">CIM 2022</p>
+  <div>
+    <h2>A Web Playground for Ciaramella</h2>
+    <p class="authors">Paolo Marrone</p>
+    <p>Compiling Ciaramella in the browser to prototype and listen to Web Audio processors.</p>
+  </div>
+  <a class="button" href="https://air.uniud.it/bitstream/11390/1260284/1/XXIII_CIM_2022_paper_2108.pdf">PDF <span data-icon="external"></span></a>
+</article>
+<article class="paper">
+  <p class="venue" title="Sound and Music Computing Conference">SMC 2022</p>
+  <div>
+    <h2>Ciaramella: A Synchronous Data Flow Programming Language For Audio DSP</h2>
+    <p class="authors">Paolo Marrone, Stefano D'Angelo, Federico Fontana, Gennaro Costagliola, Gabriele Puppis</p>
+    <p>The language, its synchronous data flow model and the static scheduling of wave digital filters.</p>
+  </div>
+  <a class="button" href="https://zenodo.org/record/6573430/files/53.pdf">PDF <span data-icon="external"></span></a>
+</article>
 </main>
-
 <site-footer></site-footer>
 </body>
 </html>

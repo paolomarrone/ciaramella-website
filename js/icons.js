@@ -1,0 +1,22 @@
+const paths = {
+  play: '<path fill="currentColor" stroke="none" d="M5 3.8q0-2 2-1l14 8.2q1.6 1 0 2L7 21.2q-2 1-2-1z"/>',
+  pause: '<path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z"/>',
+  stop: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>',
+  reset: '<path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.2 7"/>',
+  external: '<path d="M5 19 19 5M6 5h13v13"/>',
+  arrow: '<path d="M3 12h17M13 5l7 7-7 7"/>',
+  copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/>',
+  check: '<path d="m4 12 5 5L20 6"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  moon: '<path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+  code: '<path d="m7 6-6 6 6 6M17 6l6 6-6 6m-3-15-4 18"/>',
+  sound: '<path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+  github: '<path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.8-.25.8-.56v-2.16c-3.25.71-3.93-1.37-3.93-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.03 1.78 2.71 1.27 3.37.97.1-.76.4-1.27.74-1.56-2.59-.3-5.31-1.3-5.31-5.74 0-1.27.45-2.31 1.19-3.12-.12-.29-.52-1.47.11-3.06 0 0 .98-.31 3.2 1.19a11 11 0 0 1 5.84 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.06a4.5 4.5 0 0 1 1.19 3.12c0 4.45-2.72 5.44-5.32 5.73.42.36.79 1.07.79 2.16v3.18c0 .31.22.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>'
+}
+
+export function icon(name, size = 18) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`
+}

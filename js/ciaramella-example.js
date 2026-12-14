@@ -1,0 +1,286 @@
+import { examples } from './catalog.js'
+import { graphs } from './compiler.js'
+import { loops, play, stop, change } from './audio.js'
+import { draw, measure, titles } from './plot.js'
+import { parameters } from './components/parameters.js'
+import { editor } from './components/code-editor.js'
+import { icon } from './icons.js'
+
+const relative = path => new URL('../' + path, import.meta.url)
+const list = text => (text || '').split(',').map(s => s.trim()).filter(Boolean)
+const defaults = { input: 'drums', plot: 'frequency', ranges: {}, values: {} }
+
+function inline(element) {
+  const values = Object.fromEntries(list(element.getAttribute('controls')).map(key => [key, 0]))
+  for (const pair of list(element.getAttribute('values'))) {
+    const [key, value] = pair.split('=')
+    values[key.trim()] = Number(value)
+  }
+  const ranges = {}
+  for (const pair of list(element.getAttribute('ranges'))) {
+    const [key, value] = pair.split('=')
+    const [min, max, step, unit] = value.split(':')
+    ranges[key.trim()] = [+min, +max, +step || 0.01, unit]
+  }
+  const attributes = {}
+  for (const key of ['entry', 'input', 'plot'])
+    if (element.hasAttribute(key)) attributes[key] = element.getAttribute(key)
+  return { code: element.textContent.trim(), ...attributes, ranges, values }
+}
+
+const template = document.createElement('template')
+template.innerHTML = `
+  <link rel="stylesheet" href="${relative('css/example.css')}">
+  <div class="instrument">
+    <div class="source">
+      <div class="head">
+        <strong>${icon('code')}<span class="filename"></span></strong>
+        <button class="reset" title="Reset code and controls">${icon('reset', 15)} Reset</button>
+      </div>
+      <div class="editor">
+        <div class="numbers" aria-hidden="true"></div>
+        <pre aria-hidden="true"></pre>
+        <textarea spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" aria-label="Ciaramella source"></textarea>
+      </div>
+    </div>
+    <div class="analysis">
+      <div class="head"><div class="views" role="group" aria-label="Output view"></div>
+        <a class="open" title="Open in Playground" aria-label="Open in Playground">${icon('external')}</a>
+      </div>
+      <div class="display">
+        <svg class="graph" role="img"></svg>
+        <pre class="generated" tabindex="0" hidden></pre>
+        <div class="legend"></div>
+      </div>
+    </div>
+    <div class="error" role="alert" hidden></div>
+    <div class="transport">
+      <div class="audio">
+        <button class="play" disabled></button>
+        <select class="input" aria-label="Audio input"></select>
+        <input hidden class="upload" type="file" accept="audio/*">
+        <button hidden class="choose" title="Choose audio file">Choose file</button>
+      </div>
+      <div class="params"></div>
+    </div>
+  </div>`
+
+class CiaramellaExample extends HTMLElement {
+  constructor() {
+    super()
+    this.attachShadow({ mode: 'open' }).append(template.content.cloneNode(true))
+    this.$ = selector => this.shadowRoot.querySelector(selector)
+    this.setCode = editor(this.$('.editor'))
+    this.$('textarea').oninput = e => {
+      this.pauseParameters()
+      this.project.code = e.target.value
+      stop(this)
+      this.$('.play').disabled = true
+      this.notify('code')
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => this.refresh(), 260)
+    }
+    this.$('.reset').onclick = () => {
+      this.load(this.original)
+      this.notify()
+    }
+    this.$('.play').onclick = () => {
+      if (this.isPlaying) stop(this)
+      else play(this, this.program, this.project.input, this.$('.upload').files[0]).catch(e => this.error(e.message || String(e)))
+    }
+    const input = this.$('.input')
+    for (const [key, [title]] of Object.entries(loops)) input.add(new Option(title, key))
+    input.onchange = () => {
+      const wasPlaying = this.isPlaying
+      stop(this)
+      this.project.input = input.value
+      this.$('.choose').hidden = input.value !== 'file'
+      if (wasPlaying && Object.hasOwn(loops, input.value)) this.$('.play').click()
+      this.notify('input')
+    }
+    this.$('.choose').onclick = () => this.$('.upload').click()
+    this.$('.upload').onchange = e => {
+      stop(this)
+      this.$('.choose').textContent = e.target.files[0]?.name || 'Choose file'
+    }
+    this.$('.open').addEventListener('click', () => stop(this))
+    this.resize = new ResizeObserver(() => this.draw())
+    this.visible = new IntersectionObserver(entries => {
+      if (entries.some(item => item.isIntersecting)) {
+        this.visible.disconnect()
+        this.refresh()
+      }
+    }, { rootMargin: '350px' })
+  }
+
+  connectedCallback() {
+    this.resize.observe(this.$('.graph'))
+    if (this.project) return this.refresh()
+    if (this.hasAttribute('studio')) {
+      this.$('.input').add(new Option('Audio file…', 'file'))
+      this.$('.input').add(new Option('Microphone', 'mic'))
+      return
+    }
+    const id = this.getAttribute('example')
+    if (id && !Object.hasOwn(examples, id)) {
+      this.error('Unknown example: ' + id)
+      return
+    }
+    this.load(id ? examples[id] : inline(this), true)
+    this.visible.observe(this)
+  }
+
+  disconnectedCallback() {
+    stop(this)
+    clearTimeout(this.timer)
+    this.pending = false
+    this.pauseParameters?.()
+    this.resize.disconnect()
+    this.visible.disconnect()
+  }
+
+  load(project, lazy = false) {
+    clearTimeout(this.timer)
+    this.pending = false
+    this.pauseParameters?.()
+    stop(this)
+    this.original = project
+    this.project = { ...defaults, ...project, values: { ...project.values } }
+    this.view = this.project.plot
+    this.series = null
+    this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
+    this.setCode(this.project.code)
+    this.$('.input').value = this.project.input || 'drums'
+    this.$('.choose').hidden = this.project.input !== 'file'
+    this.playing = false
+    this.pauseParameters = parameters(this.$('.params'), this.project,
+      (key, value) => change(this, key, value), () => this.updateValues())
+    this.link()
+    if (!lazy) this.refresh()
+  }
+
+  set playing(on) {
+    this.isPlaying = on
+    this.toggleAttribute('playing', on)
+    this.$('.play').innerHTML = on ? icon('stop', 15) + ' Stop' : icon('play', 15) + ' Play'
+    this.dispatchEvent(new Event('playchange', { bubbles: true }))
+  }
+
+  error(message) {
+    this.$('.error').hidden = !message
+    this.$('.error').textContent = message
+  }
+
+  link() {
+    if (this.hasAttribute('studio')) return
+    const url = relative('webide.html')
+    url.hash = 'project=' + encodeURIComponent(JSON.stringify(this.project))
+    this.$('.open').href = url.href
+  }
+
+  notify(detail = 'reset') {
+    this.link()
+    this.dispatchEvent(new CustomEvent('projectchange', { bubbles: true, detail }))
+  }
+
+  async updateValues() {
+    this.notify('value')
+    // Keep one measurement in flight and use the latest values for the next one.
+    if (this.measuring) {
+      this.pending = true
+      return
+    }
+    this.measuring = true
+    do {
+      this.pending = false
+      await this.preview()
+      // The C view recompiles the block, unlike the live audio processor.
+      if (this.view === 'code') await new Promise(done => setTimeout(done, 200))
+    } while (this.pending && this.isConnected)
+    this.measuring = false
+  }
+
+  refresh() {
+    this.error('')
+    this.version = null
+    this.series = null
+    this.program = null
+    this.$('.play').disabled = true
+    try {
+      this.program = graphs(this.project).processor()
+    } catch (e) {
+      this.error(e.message || String(e))
+      this.$('.graph').replaceChildren()
+      this.$('.legend').replaceChildren()
+      this.$('.generated').textContent = ''
+      return
+    }
+    const { inputs, outputs } = this.program
+    this.$('.input').hidden = !inputs
+    this.$('.choose').hidden = !inputs || this.project.input !== 'file'
+    this.$('.play').disabled = false
+    const views = this.$('.views')
+    const plot = this.project.plot
+    const options = inputs ? ['frequency', 'impulse', 'waveform'] : ['waveform']
+    if (this.hasAttribute('studio') && inputs) options.push('transfer')
+    if (!this.hasAttribute('studio') && !['frequency', 'impulse', 'code'].includes(plot)) options.length = 0
+    const tabs = [...new Set([inputs ? plot : 'waveform', ...options, 'code'])]
+    if (!tabs.includes(this.view)) this.view = tabs[0]
+    views.replaceChildren()
+    for (const key of tabs) {
+      const tab = document.createElement('button')
+      tab.textContent = titles[key]
+      tab.dataset.view = key
+      tab.onclick = () => {
+        this.view = key
+        this.preview()
+      }
+      views.append(tab)
+    }
+    const legend = this.$('.legend')
+    legend.replaceChildren()
+    if (outputs > 1) {
+      for (let i = 0; i < outputs; ++i) {
+        const name = document.createElement('span')
+        name.textContent = 'Out ' + (i + 1)
+        legend.append(name)
+      }
+    }
+    this.preview()
+  }
+
+  async preview() {
+    if (!this.program || this.matches('[hide~="plot"]')) return
+    const version = this.version = Symbol()
+    this.series = null
+    const c = this.view === 'code'
+    for (const tab of this.$('.views').children)
+      tab.setAttribute('aria-pressed', tab.dataset.view === this.view)
+    this.$('.generated').hidden = !c
+    this.$('.graph').style.display = c ? 'none' : ''
+    this.$('.legend').hidden = c
+    try {
+      this.error('')
+      if (c) {
+        this.$('.generated').textContent = graphs(this.project).compile('C').find(f => f.name.endsWith('.c')).str
+        return
+      }
+      const result = await measure(this.program, this.view, this.project.values)
+      if (version !== this.version) return
+      if (result.error) {
+        this.$('.graph').replaceChildren()
+        throw new Error(result.error)
+      }
+      this.series = result.series
+      this.draw()
+    } catch (e) {
+      this.error(e.message || String(e))
+    }
+  }
+
+  draw() {
+    if (this.series && this.view !== 'code') draw(this.$('.graph'), this.view, this.series)
+  }
+}
+
+customElements.define('ciaramella-example', CiaramellaExample)

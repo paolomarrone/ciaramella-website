@@ -1,126 +1,58 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ciaramella Web Playground</title>
+<title>Playground · Ciaramella</title>
 <link rel="icon" href="assets/images/favicon.ico">
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/webide.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-<script src="js/components/site-shell.js" defer></script>
-<script src="js/components/code-editor.js" defer></script>
-<script src="js/components/editor-workspace.js" defer></script>
-<script src="js/components/plugin-controls.js" defer></script>
-<script src="js/vendor/zampogna-web.js" defer></script>
-<script src="js/webide.js" defer></script>
+<script type="module" src="js/components/site-shell.js"></script>
+<script type="module" src="js/ciaramella-example.js"></script>
+<script type="module" src="js/webide.js"></script>
 </head>
-
 <body>
-<site-nav current-page="webide"></site-nav>
-
-<main class="site-main">
-  <div class="page-container webide-layout">
-    <div class="notification is-warning">
-      <p>This web IDE is a work in progress. Certain functions are known to not work properly or at all. <strong>Use it at your own risk.</strong></p>
-    </div>
-
-    <section class="panel-card webide-panel">
-      <div class="examples-toolbar">
-        <div>
-          <h1 class="title is-3">Web Playground</h1>
-          <p class="muted-copy">Edit Ciaramella code, compile it in the browser, and test it directly with Web Audio.</p>
-        </div>
-
-        <div id="examplesDropdown" class="dropdown is-right">
-          <div class="dropdown-trigger">
-            <button class="button" type="button" aria-haspopup="true" aria-controls="examples-menu" data-toggle-examples>
-              <span>Examples</span>
-              <span class="icon is-small">▼</span>
-            </button>
-          </div>
-          <div class="dropdown-menu" id="examples-menu" role="menu">
-            <div class="dropdown-content" id="examples">
-              <a class="dropdown-item" id="amp">Amplifier</a>
-              <a class="dropdown-item" id="lp3">Three poles LP filter</a>
-              <a class="dropdown-item" id="wdf">Wave Digital Filter</a>
-              <a class="dropdown-item" id="eqr">Equalizer Regalia</a>
-              <a class="dropdown-item" id="decimator">Decimator</a>
-              <a class="dropdown-item" id="saw_generator">Saw Generator</a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <ciaramella-workspace id="workspace"></ciaramella-workspace>
-
-      <div class="mt-4">
-        <button class="button is-primary is-medium is-fullwidth" id="compilePlayButton">Compile &amp; Play</button>
-      </div>
-
-      <div class="mt-4">
-        <textarea id="consoleTA" class="textarea is-warning console" placeholder="Console messages" readonly>Console messages...</textarea>
-      </div>
-    </section>
-
-    <section class="panel-card webide-panel">
-      <div class="transport-grid">
-        <div class="box transport-box transport-buttons">
-          <h5 class="title is-5">Input</h5>
-          <button class="button is-fullwidth" type="button" title="Microphone" id="bMic">
-            <i class="fa fa-microphone fa-2x" aria-hidden="true"></i>
-          </button>
-          <button class="button is-fullwidth" type="button" id="bSFi">
-            <i class="fa fa-random fa-2x" aria-hidden="true"></i>
-          </button>
-          <button class="button is-fullwidth" type="button" id="bUFi">
-            <i class="fa fa-upload fa-2x" aria-hidden="true"></i>
-          </button>
-          <p class="is-size-6 transport-status" id="playinglabel">Playing: none</p>
-        </div>
-
-        <div class="box transport-box">
-          <h5 class="title is-5">Plugin</h5>
-          <ciaramella-plugin-controls id="pluginControls"></ciaramella-plugin-controls>
-        </div>
-
-        <div class="box transport-box">
-          <h5 class="title is-5">Output</h5>
-          <button class="button is-normal is-fullwidth" type="button" title="Playing status" id="bOut">
-            <i class="fa fa-volume-up fa-2x" aria-hidden="true"></i>
-          </button>
-        </div>
-      </div>
-
-      <input hidden type="file" id="audiofile" name="audiofile" accept="audio/*" onchange="buttonUserFileF(this.files)">
-    </section>
-
-    <section class="panel-card webide-panel">
-      <h4 class="title is-4">Plugin Export</h4>
-      <label class="label">Choose a target language and press "Compile &amp; View"</label>
-
-      <div class="export-actions">
-        <div class="select is-medium">
-          <select id="target_lang">
-            <option value="C">C</option>
-            <option value="yaaaeapa">C + yaaaeapa wrapper</option>
-            <option value="cpp">C++</option>
-            <option value="VST2">C++ + vst2 wrapper</option>
-            <option value="js">Javascript + Web Audio wrapper</option>
-            <option value="d">D</option>
-            <option value="MATLAB">MATLAB</option>
-          </select>
-        </div>
-        <button class="button is-primary is-medium" type="button" id="compileViewButton">Compile &amp; View</button>
-      </div>
-
-      <div id="exportConsoleDiv" class="notification is-success mt-4">Choose a target language and compile to export.</div>
-      <div class="mt-4" id="exportViewDiv"></div>
-      <div class="mt-4" id="exportSaveDiv"></div>
-    </section>
+<site-nav></site-nav>
+<main class="wrap">
+<div class="studio-bar">
+  <h1>Playground</h1>
+  <div class="actions">
+    <select id="examples" aria-label="Open example"><option value="">Open example…</option></select>
+    <button class="button" id="import">Open file</button>
+    <input type="file" id="file" accept=".crm,.txt" multiple hidden>
+    <button class="button" id="save">Save .crm <span data-icon="download"></span></button>
   </div>
+</div>
+<div class="files">
+  <div id="tabs" aria-label="Source files"></div>
+  <button class="add" id="add" title="New file" aria-label="New file">+</button>
+</div>
+<ciaramella-example studio></ciaramella-example>
+<form id="settings">
+  <label>Filename<input name="filename" required autocomplete="off"></label>
+  <label>Entry block<input name="entry" required spellcheck="false" placeholder="lowpass"></label>
+  <label>Controls<input name="controls" spellcheck="false" placeholder="cutoff, resonance"></label>
+  <label>Initial values<input name="values" spellcheck="false" placeholder="cutoff=800, resonance=1"></label>
+  <button class="button dark">Apply</button>
+</form>
+<p class="notice" role="alert"></p>
+<p class="hint">Changes to the code compile automatically. Use <code>include "voice.crm"</code> to read another tab. <a href="reference.html#includes">Reference</a></p>
+<section class="export">
+  <h2>Export</h2>
+  <select id="target" aria-label="Target">
+    <option value="C">C</option>
+    <option value="cpp">C++</option>
+    <option value="js">JavaScript + Web Audio</option>
+    <option value="MATLAB">MATLAB</option>
+    <option value="d">D</option>
+    <option value="tibia">C + Tibia</option>
+    <option value="VST2">C++ + VST2</option>
+  </select>
+  <button class="button primary" id="export">Compile &amp; view</button>
+</section>
+<p id="export-error" role="alert"></p>
+<div id="exports"></div>
 </main>
-
 <site-footer></site-footer>
 </body>
 </html>
