@@ -57,7 +57,6 @@ a:hover,button:hover { color:var(--ink) }
   min-height:clamp(194px, calc(var(--lines)*var(--lh) + 2*var(--pad)), 340px);
   overflow:hidden; cursor:text;
 }
-:host([studio]) .editor { min-height:clamp(340px, 46vh, 590px) }
 pre,textarea,.numbers {
   font: 14px/var(--lh, 23px) Plex,monospace; white-space:pre; tab-size:4;
   font-variant-ligatures:none; letter-spacing:0; margin:0;
@@ -131,10 +130,12 @@ output { white-space:nowrap; min-width:6ch; text-align:right }
 @container (max-width: 760px) {
   .instrument { grid-template-columns:100% }
   .source { border-right:0 }
+  .analysis { grid-row:4 }
+  .transport { grid-row:3 }
+  .error { grid-row:2 }
   .analysis .head { border-top:1px solid var(--line) }
   .editor { --gutter:40px; --pad:15px; --lh:23px; min-height:clamp(130px, calc(var(--lines)*var(--lh) + 2*var(--pad)), 300px) }
   .display { min-height:185px }
-  :host([studio]) .editor { min-height:265px }
   .head { height:46px; padding:0 14px; gap:5px }
   .head strong,textarea,pre { font-size:13px }
   .numbers { padding-right:14px }
@@ -154,11 +155,67 @@ output { white-space:nowrap; min-width:6ch; text-align:right }
   .editor pre { display:none }
   .params input { appearance:auto }
 }
-@container (max-width:760px) {
-  .analysis { grid-row:4 }
-  .transport { grid-row:3 }
-  .error { grid-row:2 }
-}
 
 .display:has(ciaramella-graph:not([hidden])) { min-height:340px }
-:host([studio]) .display:has(ciaramella-graph:not([hidden])) { min-height:clamp(380px,49vh,640px) }
+
+:host([studio]) .instrument {
+  height:100%; min-height:520px; border:0; border-radius:0;
+  grid-template-columns:var(--column,42%) minmax(0,1fr);
+  grid-template-rows:minmax(145px,var(--upper,1.5fr)) minmax(192px,var(--lower,1fr)) auto auto;
+}
+:host([studio]) .source { grid-column:1; grid-row:1; min-height:0; border:0 }
+:host([studio]) .head { height:47px; flex:none; background:var(--soft); padding:0 16px }
+:host([studio]) .source .head { padding-left:0 }
+:host([studio]) .reset span { display:none }
+:host([studio]) .reset { height:30px; width:24px; flex:none }
+:host([studio]) .editor { min-height:0; --pad:19px; --gutter:53px; --lh:25px }
+:host([studio]) .analysis { grid-column:1; grid-row:2; border-top:1px solid var(--line); min-height:0 }
+:host([studio]) .analysis .head { background:var(--bg); height:43px; padding-left:20px }
+:host([studio]) .display { min-height:0; padding:11px 21px 11px 17px }
+:host([studio]) ciaramella-graph { position:relative; grid-column:2; grid-row:1/3; border-left:1px solid var(--line); min-width:0 }
+:host([studio]) .error { grid-row:3; max-height:15vh; overflow:auto }
+:host([studio]) .transport { grid-row:4; padding:16px 20px; background:var(--soft) }
+:host([studio]) .parameter { gap:8px }
+:host([studio]) .params label { font-size:12px; gap:7px }
+:host([studio]) .params input { min-width:46px; width:0 }
+:host([studio]) .params output { min-width:4ch }
+:host([studio]) .params { align-content:start; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr)); gap:10px 24px }
+:host([studio]) .fold { width:27px; height:30px; flex:none }
+:host([folded]) .instrument { grid-template-rows:minmax(0,1fr) 44px auto auto }
+:host([folded]) .display,:host([folded]) slot[name=row] { display:none }
+:host([folded]) .fold { transform:rotate(180deg) }
+:host([studio]) .views { gap:18px }
+:host([studio]) .views button { font-size:13px }
+:host([studio]) .parameter button { background:var(--bg) }
+:host([studio]) .parameter button[aria-pressed=true] { background:var(--accent) }
+:host([studio]) .head small { color:var(--muted); margin-left:auto; white-space:nowrap; font:11px Plex,monospace }
+:host([studio]) .params:empty { display:none }
+@container (max-width:1280px) {
+  :host([studio]) .params { gap:9px 14px; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)) }
+  :host([studio]) .params:has(.parameter:nth-child(6)) { grid-template-columns:repeat(auto-fit,minmax(min(258px,100%),1fr)) }
+}
+@container (min-width:761px) and (max-width:1090px) {
+  :host([studio]) .transport { gap:12px 18px; padding:11px 16px }
+  :host([studio]) .transport:has(.parameter:nth-child(5)) .params { order:3; flex-basis:100% }
+  :host([studio]) .transport:has(.parameter:nth-child(5)) .audio { flex:1 }
+  :host([studio]) .params:has(.parameter:nth-child(6)) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@container (max-width:1030px) {
+  :host([studio]) .head small { display:none }
+  :host([studio]) .views { gap:12px }
+}
+@container (max-width:760px) {
+  :host([studio]) .instrument { height:auto; grid-template-columns:100%; grid-template-rows:repeat(5,auto) }
+  :host([studio]) .editor { min-height:clamp(154px,calc(var(--lines)*23px + 25px),270px); --gutter:37px; --pad:13px; --lh:23px }
+  :host([studio]) .error { grid-row:2 }
+  :host([studio]) .transport { grid-row:3; padding:10px 14px; gap:9px }
+  :host([studio]) ciaramella-graph { grid-column:1; grid-row:4; height:clamp(300px,42dvh,410px); border:0; border-top:1px solid var(--line) }
+  :host([studio]) .analysis { grid-row:5 }
+  :host([studio]) .analysis .head { border:0; padding:0 12px }
+  :host([studio]) .head { height:41px }
+  :host([studio]) .views button { font-size:12px }
+  :host([studio]) .params { order:3; flex-basis:100% }
+  :host([studio]) .display { height:210px; min-height:210px; padding-left:7px }
+  :host([studio]) .audio { flex:1 }
+  :host([studio]) .play,:host([studio]) select { height:34px }
+}

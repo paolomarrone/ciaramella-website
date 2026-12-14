@@ -1,4 +1,8 @@
 const paths = {
+  folder: '<path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h7a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9z"/>',
+  pencil: '<path d="m16 4 4 4M4 20l5-1L21 7a2 2 0 0 0-4-4L5 15z"/>',
+  sliders: '<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
+  collapse: '<path d="m6 9 6 6 6-6"/>',
   graph: '<rect x="2" y="9" width="6" height="6" rx="1"/><path d="M8 12h4m4-7h-4v14h4"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/>',
   expand: '<path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>',
   fit: '<path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4"/><rect x="7" y="8" width="10" height="8" rx="1.5"/>',

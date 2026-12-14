@@ -47,31 +47,82 @@ function exportFiles() {
   }
 }
 
-function showSettings() {
-  const { entry, filename, values } = demo.project
-  fields.filename.value = filename
+function configure() {
+  demo.pauseParameters()
+  const { entry, values } = demo.project
   fields.entry.value = entry
-  fields.controls.value = Object.keys(values).join(', ')
-  fields.values.value = Object.entries(values).map(([k, v]) => k + '=' + v).join(', ')
+  fields.params.value = Object.entries(values).map(([k, v]) => k + '=' + v).join(', ')
+  $('.notice').textContent = ''
+  $('#config').showModal()
 }
 
 function activate(tab) {
+  if (current) current.project.view = demo.view
   current = tab
   for (const t of tabs) t.button.classList.toggle('active', t === tab)
   const files = Object.fromEntries(tabs.map(t => [t.project.filename, t.project.code]))
   demo.load({ ...tab.project, files })
   demo.original = { ...tab.original, files }
-  showSettings()
   clearExport()
-  $('.notice').textContent = ''
-  tab.button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  requestAnimationFrame(() => tab.button.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
 }
 
 function saveProject() {
   const { files, ...project } = demo.project
   current.project = { ...project, values: { ...project.values } }
-  current.button.firstChild.textContent = project.filename.split('/').pop()
   clearExport()
+}
+
+function rename(tab) {
+  if (tab.input) return tab.input.focus()
+  const file = tab.project.filename
+  const input = tab.input = document.createElement('input')
+  input.setAttribute('aria-label', 'Filename')
+  input.spellcheck = false
+  input.value = file
+  tab.label.replaceWith(input)
+  tab.edit.hidden = true
+  input.focus()
+  const start = file.lastIndexOf('/') + 1
+  const ext = file.lastIndexOf('.')
+  input.setSelectionRange(start, ext > start ? ext : file.length)
+  function finish(focus = true) {
+    tab.input = null
+    input.replaceWith(tab.label)
+    tab.edit.hidden = false
+    if (focus) tab.label.focus()
+  }
+  input.onblur = () => { if (tab.input) finish(false) }
+  input.oninput = () => input.setCustomValidity('')
+  input.onkeydown = event => {
+    if (event.isComposing) return
+    if (event.key === 'Escape') return finish()
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    let name = input.value.trim()
+    if (!name || name.split('/').some(part => !part || part === '.' || part === '..')) {
+      input.setCustomValidity('Enter a filename.')
+      return input.reportValidity()
+    }
+    if (!name.split('/').pop().includes('.')) name += '.crm'
+    if (tabs.some(t => t !== tab && t.project.filename === name)) {
+      input.setCustomValidity('A file with this name is already open.')
+      return input.reportValidity()
+    }
+    finish()
+    if (name === file) return
+    tab.original = { ...tab.original, filename: name }
+    tab.project.filename = name
+    setName(tab)
+    activate(tab)
+  }
+}
+
+function setName(tab) {
+  const { filename } = tab.project
+  tab.label.textContent = filename.split('/').pop()
+  tab.label.title = filename + ' · Double-click or press F2 to rename'
+  tab.close.setAttribute('aria-label', 'Close ' + filename)
 }
 
 function add(project) {
@@ -81,14 +132,20 @@ function add(project) {
     filename = base + '-' + n + '.crm'
   const button = document.createElement('div')
   button.className = 'tab'
-  const tab = { project: { ...project, filename }, button }
-  tab.original = tab.project
   const label = document.createElement('button')
-  label.textContent = filename.split('/').pop()
-  label.onclick = () => { if (current !== tab) activate(tab) }
+  label.className = 'name'
+  const edit = document.createElement('button')
+  edit.className = 'rename'
+  edit.title = 'Rename file (F2)'
+  edit.setAttribute('aria-label', 'Rename file')
+  edit.innerHTML = icon('pencil', 13)
   const close = document.createElement('button')
-  close.setAttribute('aria-label', 'Close ' + filename)
-  close.innerHTML = icon('close', 14)
+  close.innerHTML = icon('close', 15)
+  const tab = { project: { ...project, filename }, button, label, close, edit }
+  tab.original = tab.project
+  setName(tab)
+  label.onclick = () => { if (current !== tab) activate(tab) }
+  label.ondblclick = edit.onclick = () => rename(tab)
   close.onclick = () => {
     const index = tabs.indexOf(tab)
     button.remove()
@@ -96,7 +153,7 @@ function add(project) {
     if (!tabs.length) newFile()
     else activate(current === tab ? tabs[Math.min(index, tabs.length - 1)] : current)
   }
-  button.append(label, close)
+  button.append(label, edit, close)
   $('#tabs').append(button)
   tabs.push(tab)
   activate(tab)
@@ -104,41 +161,89 @@ function add(project) {
 
 function newFile() {
   add({ entry: 'main', filename: 'untitled.crm', code: 'y = main(x) {\n    y = x\n}', values: {} })
-  fields.filename.select()
+  rename(current)
 }
 
 function apply() {
-  const filename = fields.filename.value.trim()
   const entry = fields.entry.value.trim()
-  const names = fields.controls.value.split(',').map(s => s.trim()).filter(Boolean)
-  const values = Object.fromEntries(names.map(name => [name, 0]))
-  if (!filename || tabs.some(t => t !== current && t.project.filename === filename))
-    throw new Error('Choose a unique filename.')
-  if (!entry || new Set(names).size !== names.length)
-    throw new Error('Set an entry block and list each control once.')
-  for (const pair of fields.values.value.split(',').filter(s => s.trim())) {
-    const [key, value, extra] = pair.split('=').map(s => s.trim())
-    if (!Object.hasOwn(values, key)) throw new Error('Add ' + key + ' to Controls first.')
+  const values = Object.create(null)
+  if (!entry) throw new Error('Enter a block name.')
+  for (const pair of fields.params.value.split(',').filter(s => s.trim())) {
+    const [key, value = '0', extra] = pair.split('=').map(s => s.trim())
+    if (!key || Object.hasOwn(values, key)) throw new Error('List each control once.')
     if (extra !== undefined || !value || !Number.isFinite(+value)) throw new Error('Expected a number for ' + key + '.')
     values[key] = +value
   }
-  demo.project = { ...demo.project, filename, entry, values }
-  current.original = { ...current.original, filename }
+  demo.project = { ...demo.project, entry, values }
   saveProject()
   activate(current)
+  $('#config').close()
 }
 
-demo.addEventListener('projectchange', event => {
-  saveProject()
-  if (event.detail === 'reset') showSettings()
-  if (event.detail === 'value')
-    fields.values.value = Object.entries(demo.project.values).map(([k, v]) => k + '=' + v).join(', ')
-})
-settings.addEventListener('focusin', () => demo.pauseParameters())
+demo.addEventListener('projectchange', saveProject)
+$('#configure').onclick = configure
 settings.onsubmit = e => {
   e.preventDefault()
   try { apply() } catch (error) { $('.notice').textContent = error.message }
 }
+
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.querySelector('.cancel').onclick = () => dialog.close()
+  dialog.onclick = e => {
+    if (e.target === dialog &&
+        (e.offsetX < 0 || e.offsetY < 0 || e.offsetX > dialog.clientWidth || e.offsetY > dialog.clientHeight))
+      dialog.close()
+  }
+}
+document.onkeydown = e => {
+  if (e.key === 'F2' && !document.querySelector('dialog[open]')) {
+    e.preventDefault()
+    rename(current)
+  }
+}
+
+function splitter(id, initial) {
+  const handle = $('#' + id)
+  const vertical = id === 'column'
+  const min = vertical ? 31 : 25
+  const max = vertical ? 69 : 77
+  handle.setAttribute('aria-valuemin', min)
+  handle.setAttribute('aria-valuemax', max)
+  let value
+  function set(percent) {
+    value = Math.max(min, Math.min(max, percent))
+    if (vertical) demo.style.setProperty('--column', value + '%')
+    else {
+      demo.style.setProperty('--upper', value + 'fr')
+      demo.style.setProperty('--lower', (100 - value) + 'fr')
+    }
+    handle.setAttribute('aria-valuenow', Math.round(value))
+  }
+  set(initial)
+  handle.title = 'Drag to resize · Double-click to reset'
+  handle.ondblclick = () => set(initial)
+  handle.onkeydown = e => {
+    const less = vertical ? 'ArrowLeft' : 'ArrowUp'
+    const more = vertical ? 'ArrowRight' : 'ArrowDown'
+    if (e.key !== less && e.key !== more) return
+    e.preventDefault()
+    set(value + (e.key === less ? -3 : 3))
+  }
+  handle.onpointerdown = e => {
+    if (e.button !== 0) return
+    handle.setPointerCapture(e.pointerId)
+    const box = demo.getBoundingClientRect()
+    const height = demo.shadowRoot.querySelector('ciaramella-graph').getBoundingClientRect().height
+    handle.onpointermove = event => {
+      const t = vertical ? (event.clientX - box.x) / box.width : (event.clientY - box.y) / height
+      set(t * 100)
+    }
+    handle.onlostpointercapture = () => { handle.onpointermove = null }
+  }
+}
+
+splitter('column', 42)
+splitter('row', 58)
 
 fillExamples($('#examples'))
 $('#examples').onchange = e => {
@@ -161,8 +266,11 @@ $('#file').onchange = async e => {
   }
   e.target.value = ''
 }
-$('#target').onchange = clearExport
-$('#export').onclick = exportFiles
+$('#target').onchange = exportFiles
+$('#export').onclick = () => {
+  exportFiles()
+  $('#output').showModal()
+}
 
 function initialProject() {
   const id = new URLSearchParams(location.hash.slice(1)).get('example')

@@ -35,8 +35,8 @@ template.innerHTML = `
   <div class="instrument">
     <div class="source">
       <div class="head">
-        <strong>${icon('code')}<span class="filename"></span></strong>
-        <button class="reset" title="Reset code and controls">${icon('reset', 15)} Reset</button>
+        <slot name="files"><strong>${icon('code')}<span class="filename"></span></strong></slot>
+        <button class="reset" title="Reset code and controls">${icon('reset', 15)} <span>Reset</span></button>
       </div>
       <div class="editor">
         <div class="numbers" aria-hidden="true"></div>
@@ -55,6 +55,7 @@ template.innerHTML = `
         <div class="legend"></div>
       </div>
     </div>
+    <slot name="column"></slot><slot name="row"></slot>
     <div class="error" role="alert" hidden></div>
     <div class="transport">
       <div class="audio">
@@ -64,6 +65,7 @@ template.innerHTML = `
         <button hidden class="choose" title="Choose audio file">Choose file</button>
       </div>
       <div class="params"></div>
+      <slot name="settings"></slot>
     </div>
   </div>`
 
@@ -73,6 +75,24 @@ class CiaramellaExample extends HTMLElement {
     this.attachShadow({ mode: 'open' }).append(template.content.cloneNode(true))
     this.$ = selector => this.shadowRoot.querySelector(selector)
     this.diagram = this.$('ciaramella-graph')
+    this.studio = this.hasAttribute('studio')
+    if (this.studio) {
+      this.diagram.setAttribute('studio', '')
+      this.$('.instrument').append(this.diagram)
+      const fold = document.createElement('button')
+      fold.innerHTML = icon('collapse')
+      fold.className = 'fold'
+      this.foldPlot = folded => {
+        this.toggleAttribute('folded', folded)
+        fold.title = folded ? 'Show plot' : 'Collapse plot'
+        fold.setAttribute('aria-expanded', !folded)
+      }
+      this.foldPlot(false)
+      fold.onclick = () => this.foldPlot(!this.hasAttribute('folded'))
+      const rate = document.createElement('small')
+      rate.textContent = '48 kHz'
+      this.$('.analysis .head').append(rate, fold)
+    }
     this.setCode = editor(this.$('.editor'))
     this.$('textarea').oninput = e => {
       this.pauseParameters()
@@ -119,7 +139,7 @@ class CiaramellaExample extends HTMLElement {
   connectedCallback() {
     this.resize.observe(this.$('.graph'))
     if (this.project) return this.refresh()
-    if (this.hasAttribute('studio')) {
+    if (this.studio) {
       this.$('.input').add(new Option('Audio file…', 'file'))
       this.$('.input').add(new Option('Microphone', 'mic'))
       return
@@ -149,7 +169,7 @@ class CiaramellaExample extends HTMLElement {
     stop(this)
     this.original = project
     this.project = { ...defaults, ...project, values: { ...project.values } }
-    this.view = this.hasAttribute('studio') ? this.view || 'graph' : this.project.plot
+    this.view = this.project.view || this.project.plot
     this.series = null
     this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
     this.setCode(this.project.code)
@@ -175,7 +195,7 @@ class CiaramellaExample extends HTMLElement {
   }
 
   link() {
-    if (this.hasAttribute('studio')) return
+    if (this.studio) return
     const url = relative('webide.html')
     url.hash = 'project=' + encodeURIComponent(JSON.stringify(this.project))
     this.$('.open').href = url.href
@@ -188,10 +208,8 @@ class CiaramellaExample extends HTMLElement {
 
   async updateValues() {
     this.notify('value')
-    if (this.view === 'graph') {
-      this.diagram.updateValues()
-      return
-    }
+    if (this.studio || this.view === 'graph') this.diagram.updateValues()
+    if (this.view === 'graph') return
     // Keep one measurement in flight and use the latest values for the next one.
     if (this.measuring) {
       this.pending = true
@@ -217,6 +235,10 @@ class CiaramellaExample extends HTMLElement {
     try {
       this.model = graphs(this.project)
       this.program = this.model.processor()
+      if (this.studio) {
+        this.diagram.hidden = false
+        this.diagram.show(this.model)
+      }
     } catch (e) {
       this.error(e.message || String(e))
       this.$('.graph').replaceChildren()
@@ -231,12 +253,15 @@ class CiaramellaExample extends HTMLElement {
     const views = this.$('.views')
     const plot = this.project.plot
     const options = inputs ? ['frequency', 'impulse', 'waveform'] : ['waveform']
-    const studio = this.hasAttribute('studio')
-    if (studio && inputs) options.push('transfer')
-    if (!studio && !['frequency', 'impulse', 'code'].includes(plot)) options.length = 0
-    options.unshift(inputs ? plot : 'waveform')
-    if (studio) options.unshift('graph')
-    const tabs = [...new Set([...options, 'graph', 'code'])]
+    if (this.studio) {
+      if (inputs) options.push('transfer')
+      if (inputs && !['graph', 'code'].includes(plot) && !options.includes(plot)) options.unshift(plot)
+    } else {
+      if (!['frequency', 'impulse', 'code'].includes(plot)) options.length = 0
+      options.unshift(inputs ? plot : 'waveform')
+      options.push('graph', 'code')
+    }
+    const tabs = [...new Set(options)]
     if (!tabs.includes(this.view)) this.view = tabs[0]
     views.replaceChildren()
     for (const key of tabs) {
@@ -245,6 +270,7 @@ class CiaramellaExample extends HTMLElement {
       tab.append(titles[key])
       tab.dataset.view = key
       tab.onclick = () => {
+        this.foldPlot?.(false)
         this.view = key
         this.preview()
       }
@@ -271,7 +297,7 @@ class CiaramellaExample extends HTMLElement {
     for (const tab of this.$('.views').children)
       tab.setAttribute('aria-pressed', tab.dataset.view === this.view)
     this.$('.generated').hidden = !c
-    this.diagram.hidden = !graph
+    if (!this.studio) this.diagram.hidden = !graph
     this.$('.graph').style.display = c || graph ? 'none' : ''
     this.$('.legend').hidden = c || graph
     try {

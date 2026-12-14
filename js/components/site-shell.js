@@ -5,7 +5,9 @@ const page = location.pathname.split('/').pop().split('.')[0]
 const root = document.documentElement
 const repo = 'https://github.com/paolomarrone/Zampogna'
 
-document.querySelector('site-nav').innerHTML = `
+const nav = document.querySelector('site-nav')
+const footer = document.querySelector('site-footer')
+if (nav) nav.innerHTML = `
   <nav class="wrap bar" aria-label="Main">
     <a class="brand" href="index.html"><img src="assets/images/logo.svg" alt="" width="34" height="38">Ciaramella</a>
     <div class="links" id="links">
@@ -19,7 +21,7 @@ document.querySelector('site-nav').innerHTML = `
       <button class="menu" aria-label="Menu" aria-controls="links" aria-expanded="false">${icon('menu',22)}</button>
     </div>
   </nav>`
-document.querySelector('site-footer').innerHTML = `
+if (footer) footer.innerHTML = `
   <footer class="wrap">
     <div>Ciaramella by <a href="https://www.orastron.com/">Orastron</a></div>
     <a href="mailto:info@orastron.com">Contact</a>
@@ -41,14 +43,16 @@ toggle.onclick = () => {
 }
 
 const menu = document.querySelector('.menu')
-menu.onclick = () => {
-  const open = document.querySelector('.bar').classList.toggle('expanded')
-  menu.setAttribute('aria-expanded', open)
-  menu.innerHTML = icon(open ? 'close' : 'menu', 22)
+if (menu) {
+  menu.onclick = () => {
+    const open = document.querySelector('.bar').classList.toggle('expanded')
+    menu.setAttribute('aria-expanded', open)
+    menu.innerHTML = icon(open ? 'close' : 'menu', 22)
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') menu.click()
+  })
 }
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') menu.click()
-})
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon)
 for (const button of document.querySelectorAll('[data-copy]')) {
   button.onclick = async () => {

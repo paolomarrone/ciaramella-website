@@ -117,6 +117,25 @@ class CiaramellaGraph extends HTMLElement {
   }
 
   connectedCallback() {
+    if (this.hasAttribute('studio') && !this.$('.stages')) {
+      const row = document.createElement('div')
+      row.className = 'stages'
+      row.innerHTML = icon('graph', 16)
+      const hints = ['Show block calls', 'Expand all calls', 'Separate initialization and processing', 'Show schedule and optimizations']
+      for (const option of this.stage.options) {
+        const tab = document.createElement('button')
+        tab.textContent = option.text
+        tab.title = hints[option.index]
+        tab.value = option.value
+        tab.onclick = () => {
+          if (this.stage.value === tab.value) return
+          this.stage.value = tab.value
+          this.reset()
+        }
+        row.append(tab)
+      }
+      this.stage.before(row)
+    }
     this.resize.observe(this.sheet)
   }
 
@@ -291,6 +310,8 @@ class CiaramellaGraph extends HTMLElement {
     const stage = this.stage.value
     const phase = this.phase.value
     const { items, pair } = diagram(this.model, { stage, phase, instance, cse: this.cse.checked })
+    for (const button of this.shadowRoot.querySelectorAll('.stages button'))
+      button.setAttribute('aria-pressed', button.value === stage)
     this.phase.hidden = !pair
     this.cse.parentElement.hidden = stage !== 'optimized'
     const start = this.traceRoot(items)
@@ -339,7 +360,8 @@ class CiaramellaGraph extends HTMLElement {
     const { width, height } = this.layers[0].scene
     const w = this.sheet.clientWidth, h = this.sheet.clientHeight
     const box = focus && this.frame
-    let scale = Math.min(1.5, (w - 42) / width, (h - 28) / height)
+    const maxScale = focus && this.hasAttribute('studio') ? 1 : 1.5
+    let scale = Math.min(maxScale, (w - 42) / width, (h - 28) / height)
     if (box) {
       const margin = Math.min(370, w * 0.62)
       scale = Math.max(scale, Math.min(0.82, w / (box.width + margin), h / (box.height + 84)))
