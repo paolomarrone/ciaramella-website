@@ -11,6 +11,9 @@ Run `npm test` with Node.js 18 or later to check the examples, plots and graph l
 
 ## Playground
 
+The browser remembers open files, block settings and cursor positions locally.
+Each file keeps its own undo history until you close it or reload.
+
 Click an error location to jump to the line, including in another open file.
 While the code is invalid, the last successful preview stays visible.
 
@@ -18,7 +21,8 @@ While the code is invalid, the last successful preview stays visible.
 
 Tab and Shift+Tab indent and outdent the current line or selection.
 Press Esc then Tab to leave the editor. Ctrl+/ toggles line comments.
-In the Playground, Ctrl+S downloads the active source file. Use Cmd on macOS.
+In the Playground, F2 renames the active file and Ctrl+S downloads its source.
+Use Cmd on macOS.
 
 ## Signal graph
 

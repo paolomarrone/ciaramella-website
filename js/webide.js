@@ -1,15 +1,53 @@
 import { examples, fillExamples } from './catalog.js'
+import { checkpoint, move, position, trackEdits } from './editor-history.js'
 import { graphs } from './compiler.js'
 import { icon } from './icons.js'
 import { titles } from './plot.js'
 
 const $ = selector => document.querySelector(selector)
 const demo = $('ciaramella-example')
+const field = demo.shadowRoot.querySelector('textarea')
 const settings = $('#settings')
 const fields = settings.elements
 const tabs = []
 let current
 let urls = []
+
+trackEdits(field, () => current)
+
+const storageKey = 'ciaramella.playground'
+let timer, lastSaved
+
+function remember() {
+  current.pos = position(field)
+  current.view = demo.view
+}
+
+function saveSession() {
+  clearTimeout(timer)
+  if (!current) return
+  remember()
+  const files = tabs.map(({ project, original, pos, view }) => ({ project, original, pos, view }))
+  try {
+    const data = JSON.stringify({ files, active: tabs.indexOf(current) })
+    // Closing an idle window should not overwrite edits made in another one.
+    if (data !== lastSaved) localStorage.setItem(storageKey, data)
+    lastSaved = data
+    $('#storage').hidden = true
+  } catch {
+    $('#storage').hidden = false
+  }
+}
+
+function scheduleSave() {
+  clearTimeout(timer)
+  timer = setTimeout(saveSession, 350)
+}
+
+window.addEventListener('pagehide', saveSession)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveSession()
+})
 
 function clearExport() {
   urls.forEach(url => URL.revokeObjectURL(url))
@@ -57,19 +95,26 @@ function configure() {
 }
 
 function activate(tab) {
-  if (current) current.project.view = demo.view
+  if (current) {
+    remember()
+    if (current !== tab && location.hash) history.replaceState(null, '', location.pathname + location.search)
+  }
   current = tab
   for (const t of tabs) t.button.classList.toggle('active', t === tab)
   const files = Object.fromEntries(tabs.map(t => [t.project.filename, t.project.code]))
-  demo.load({ ...tab.project, files })
+  demo.load({ ...tab.project, view: tab.view, files })
+  move(field, tab.pos)
   demo.original = { ...tab.original, files }
+  scheduleSave()
   clearExport()
   requestAnimationFrame(() => tab.button.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
 }
 
-function saveProject() {
-  const { files, ...project } = demo.project
+function saveProject(event) {
+  const { files, view, ...project } = demo.project
+  if (event?.detail === 'reset' && current.project.code !== project.code) checkpoint(current, current.pos)
   current.project = { ...project, values: { ...project.values } }
+  scheduleSave()
   clearExport()
 }
 
@@ -125,7 +170,7 @@ function setName(tab) {
   tab.close.setAttribute('aria-label', 'Close ' + filename)
 }
 
-function add(project) {
+function add(project, saved) {
   let filename = project.filename || (project.entry || 'untitled') + '.crm'
   const base = filename.replace(/\.crm$/, '')
   for (let n = 2; tabs.some(t => t.project.filename === filename); ++n)
@@ -142,7 +187,11 @@ function add(project) {
   const close = document.createElement('button')
   close.innerHTML = icon('close', 15)
   const tab = { project: { ...project, filename }, button, label, close, edit }
-  tab.original = tab.project
+  tab.original = saved?.original || tab.project
+  tab.view = saved?.view
+  tab.pos = saved?.pos
+  tab.undo = []
+  tab.redo = []
   setName(tab)
   label.onclick = () => { if (current !== tab) activate(tab) }
   label.ondblclick = edit.onclick = () => rename(tab)
@@ -156,11 +205,12 @@ function add(project) {
     delete demo.project.files[path]
     if (!demo.program || demo.model.includes.has(path)) return activate(current)
     clearExport()
+    scheduleSave()
   }
   button.append(label, edit, close)
   $('#tabs').append(button)
   tabs.push(tab)
-  activate(tab)
+  if (!saved) activate(tab)
 }
 
 function newFile() {
@@ -283,23 +333,49 @@ $('#export').onclick = () => {
   $('#output').showModal()
 }
 
-function initialProject() {
+function validProject(project) {
+  const { code, entry, filename, values, ranges = {}, plot = 'frequency' } = project || {}
+  return typeof code === 'string' && typeof entry === 'string' &&
+    (filename === undefined || typeof filename === 'string') &&
+    values && typeof values === 'object' && Object.values(values).every(Number.isFinite) &&
+    ranges && typeof ranges === 'object' && Object.values(ranges).every(Array.isArray) &&
+    Object.hasOwn(titles, plot)
+}
+
+function restoreSession() {
+  let session
+  try {
+    lastSaved = localStorage.getItem(storageKey)
+    session = JSON.parse(lastSaved)
+  } catch { return }
+  if (!Array.isArray(session?.files) || !Number.isInteger(session.active) || !session.files[session.active]) return
+  if (!session.files.every(file => validProject(file?.project) && validProject(file.original))) return
+  for (const file of session.files) add(file.project, file)
+  return tabs[session.active]
+}
+
+function linkedProject() {
   const id = new URLSearchParams(location.hash.slice(1)).get('example')
   if (Object.hasOwn(examples, id)) return examples[id]
   if (location.hash.startsWith('#project=')) {
     try {
       const project = JSON.parse(decodeURIComponent(location.hash.slice(9)))
-      if (typeof project.code === 'string' && typeof project.entry === 'string' &&
-          (!project.filename || typeof project.filename === 'string') &&
-          project.values && Object.values(project.values).every(Number.isFinite) &&
-          project.ranges && Object.values(project.ranges).every(Array.isArray) &&
-          Object.hasOwn(titles, project.plot)) return project
+      if (validProject(project)) return project
     } catch { /* Incomplete link. */ }
-  }
-  return {
-    entry: 'lowpass', values: { a: 0.1 }, ranges: { a: [0.001, 1, 0.001] },
-    code: 'y = lowpass(x, a) {\n    y = a * x + (1 - a) * delay1(y)\n    @y = 0\n}'
   }
 }
 
-add(initialProject())
+const restored = restoreSession()
+const linked = linkedProject()
+if (linked) {
+  const match = tabs.find(t => t.original.entry === linked.entry && t.original.code === linked.code &&
+    JSON.stringify(t.original.values) === JSON.stringify(linked.values))
+  if (match) activate(match)
+  else add(linked)
+} else if (restored) activate(restored)
+else {
+  add({
+    entry: 'lowpass', values: { a: 0.1 }, ranges: { a: [0.001, 1, 0.001] },
+    code: 'y = lowpass(x, a) {\n    y = a * x + (1 - a) * delay1(y)\n    @y = 0\n}'
+  })
+}
