@@ -1,11 +1,12 @@
 import { bounds, draw, titles } from '../plot.js'
+import { gestures } from './gestures.js'
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 
 export function plotView(root) {
   const svg = root.querySelector('.graph')
   const tools = root.querySelector('.plot-tools')
-  let view, series, area, cursor, drag
+  let view, series, area, cursor
   let auto, range, manual, frame, lastTime
 
   function paint() {
@@ -34,6 +35,7 @@ export function plotView(root) {
     auto = bounds(key, series)
     if (key !== view) {
       view = key
+      cursor = null
       manual = false
       range = auto
       svg.classList.remove('manual')
@@ -47,13 +49,14 @@ export function plotView(root) {
 
   function clear() {
     cancelAnimationFrame(frame)
-    frame = view = series = area = drag = cursor = null
+    frame = view = series = area = cursor = null
     svg.replaceChildren()
     tools.hidden = true
   }
 
   function fit() {
     if (!series) return
+    cursor = null
     manual = false
     svg.classList.remove('manual')
     range = auto
@@ -70,8 +73,9 @@ export function plotView(root) {
     paint()
   }
 
-  function zoom(factor, x, y) {
+  function zoom(factor, x, y, panX = 0, panY = 0) {
     if (!series) return
+    cursor = null
     const [first, last, low, high] = range
     const dx = last - first, dy = high - low
     const end = series[0].length - 1
@@ -83,8 +87,10 @@ export function plotView(root) {
     }
     const width = clamp(dx * factor, 4, end)
     const span = auto[3] - auto[2]
-    const height = clamp(dy * factor, span / 64, span * 2)
-    navigate(first + x * (dx - width), low + (1 - y) * (dy - height), width, height)
+    const height = factor === 1 ? dy : clamp(dy * factor, span / 64, span * 2)
+    const left = first + x * (dx - width) - panX * dx
+    const bottom = low + (1 - y) * (dy - height) + panY * dy
+    navigate(left, bottom, width, height)
   }
 
   tools.querySelector('.zoom-in').onclick = () => zoom(1 / 1.5)
@@ -105,27 +111,24 @@ export function plotView(root) {
     const { x, y } = point(e)
     zoom(Math.exp(clamp(e.deltaY * 0.004, -1, 1)), clamp(x, 0, 1), clamp(y, 0, 1))
   }
-  svg.onpointerdown = e => {
-    if (!area || e.button !== 0 || !e.isPrimary) return
-    svg.setPointerCapture(e.pointerId)
-    drag = { ...point(e), range }
+  function inspect(e) {
+    if (!area) return
+    const { x } = point(e)
+    cursor = x >= 0 && x <= 1 ? x : null
+    area.inspect(cursor)
   }
-  svg.onpointermove = e => {
-    if (!area || !e.isPrimary) return
-    const { x, y } = point(e)
-    if (drag) {
-      if (drag.x === x && drag.y === y) return
-      const [first, last, low, high] = drag.range
-      const dx = last - first, dy = high - low
-      cursor = null
-      navigate(first + (drag.x - x) * dx, low + (y - drag.y) * dy, dx, dy)
-    } else {
-      cursor = x >= 0 && x <= 1 ? x : null
-      area.inspect(cursor)
+  gestures(svg, {
+    tap: inspect,
+    hover: inspect,
+    move(e, dx, dy, factor) {
+      if (!area) return
+      if (!manual && e.pointerType === 'touch') return inspect(e)
+      const { x, y } = point(e)
+      zoom(factor ? 1 / factor : 1, x, y, dx / area.width, dy / area.height)
     }
-  }
-  svg.onlostpointercapture = () => { drag = null }
-  svg.onpointerleave = () => {
+  })
+  svg.onpointerleave = e => {
+    if (e.pointerType === 'touch') return
     cursor = null
     area?.inspect(null)
   }

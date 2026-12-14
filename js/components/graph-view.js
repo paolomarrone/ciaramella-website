@@ -1,6 +1,7 @@
 import { diagram } from '../diagram.js'
 import { expand, layout, overview } from '../layout.js'
 import { icon } from '../icons.js'
+import { gestures } from './gestures.js'
 import { svg, animateCalls } from './graph-svg.js'
 
 const template = document.createElement('template')
@@ -69,10 +70,15 @@ class CiaramellaGraph extends HTMLElement {
     // Fractional grid changes can trigger a resize without changing the viewport.
     let width, height
     this.resize = new ResizeObserver(() => {
-      if (width === this.sheet.clientWidth && height === this.sheet.clientHeight) return
-      width = this.sheet.clientWidth
-      height = this.sheet.clientHeight
-      this.fit(true)
+      const w = this.sheet.clientWidth, h = this.sheet.clientHeight
+      if (!w || !h || (width === w && height === h)) return
+      if (this.manual && width) {
+        this.x += (w - width) / 2
+        this.y += (h - height) / 2
+        this.transform()
+      } else this.fit(true)
+      width = w
+      height = h
     })
     this.stage = $('.stage')
     this.phase = $('.phase')
@@ -108,7 +114,20 @@ class CiaramellaGraph extends HTMLElement {
         this.activate(e.target, true)
       }
     }
-    this.sheet.onpointerdown = e => this.drag(e)
+    gestures(this.sheet, {
+      tap: (e, target) => {
+        if (this.sheet.contains(target)) this.activate(target)
+      },
+      move: (center, dx, dy, factor) => {
+        if (!this.scale) return
+        this.manual = true
+        this.x += dx
+        this.y += dy
+        if (!factor) return this.transform()
+        const box = this.sheet.getBoundingClientRect()
+        this.zoom(factor, center.clientX - box.left, center.clientY - box.top)
+      }
+    })
     this.sheet.addEventListener('wheel', e => {
       if (!dialog.open && !e.ctrlKey && !e.metaKey) return
       e.preventDefault()
@@ -185,8 +204,8 @@ class CiaramellaGraph extends HTMLElement {
   }
 
   camera() {
-    const { x, y, scale } = this
-    return { x, y, scale, width: this.sheet.clientWidth, height: this.sheet.clientHeight }
+    const { x, y, scale, manual } = this
+    return { x, y, scale, manual, width: this.sheet.clientWidth, height: this.sheet.clientHeight }
   }
 
   enter(level, next) {
@@ -209,6 +228,7 @@ class CiaramellaGraph extends HTMLElement {
       this.x = restore.x
       this.y = restore.y
       this.scale = restore.scale
+      this.manual = restore.manual
       this.transform()
     }
     if (this.stage.value === 'blocks' && this.drawing.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -362,6 +382,7 @@ class CiaramellaGraph extends HTMLElement {
   }
 
   fit(focus = false) {
+    this.manual = false
     if (!this.scene?.width || this.sheet.clientWidth <= 42 || this.sheet.clientHeight <= 28) return
     const { width, height } = this.layers[0].scene
     const w = this.sheet.clientWidth, h = this.sheet.clientHeight
@@ -385,30 +406,12 @@ class CiaramellaGraph extends HTMLElement {
 
   zoom(factor, x = this.sheet.clientWidth / 2, y = this.sheet.clientHeight / 2) {
     if (!this.scale) return
+    this.manual = true
     const scale = Math.max(0.01, Math.min(4, this.scale * factor))
     this.x = x + (this.x - x) * scale / this.scale
     this.y = y + (this.y - y) * scale / this.scale
     this.scale = scale
     this.transform()
-  }
-
-  drag(start) {
-    if (start.button !== 0 || !start.isPrimary || !this.scene?.width) return
-    const x = this.x, y = this.y, target = start.target
-    let moved = false
-    this.sheet.setPointerCapture(start.pointerId)
-    this.sheet.onpointermove = e => {
-      const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY
-      if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return
-      moved = true
-      this.x = x + dx
-      this.y = y + dy
-      this.transform()
-    }
-    this.sheet.onpointerup = this.sheet.onpointercancel = e => {
-      this.sheet.onpointermove = this.sheet.onpointerup = this.sheet.onpointercancel = null
-      if (!moved && e.type === 'pointerup' && this.sheet.contains(target)) this.activate(target)
-    }
   }
 }
 
