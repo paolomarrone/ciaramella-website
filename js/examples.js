@@ -17,7 +17,7 @@ const notes = {
   fx_comp: 'Lower the threshold to compress the drum peaks. Use gain to match the original level.',
   fx_noise_gate: 'Attenuate quiet sounds. The release time controls how much of the drum tail remains.',
   rc_lowpass: 'Read the voltage across the capacitor, with inverted polarity. The analog cutoff ranges from 0.1 to 0.4 times the sample rate.',
-  rc_lowpass3: 'Three independent RC stages share a cutoff. Compare the optimized graph with CSE on and off.',
+  rc_lowpass3: 'Three RC stages share a cutoff and keep independent delay states.',
   rc_highpass: 'Read the resistor voltage in a series RC circuit. Cutoff ranges from 0.001 to 0.25 times the sample rate before discretization.',
   rl_split: 'The voltages across a resistor and an inductor give complementary lowpass and highpass outputs.',
   allpass: 'The magnitude stays flat. Watch the impulse change as the filter shifts phase.',

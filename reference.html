@@ -106,14 +106,17 @@ zampogna -i average -t C mix.crm</pre>
       <table>
         <tr><td>-i block</td><td>Entry block, required.</td></tr>
         <tr><td>-c gain,tone</td><td>Control inputs. Other inputs carry audio.</td></tr>
-        <tr><td>-V gain=1,tone=0.5</td><td>Initial values for controls.</td></tr>
+        <tr><td>-V gain=1,tone=0.5</td><td>Initial values for control and audio inputs.</td></tr>
         <tr><td>-I dir</td><td>Library search directory. Repeat for more paths.</td></tr>
         <tr><td>-B name=symbol</td><td>External function binding.</td></tr>
         <tr><td>-H file.h</td><td>Additional C or C++ header.</td></tr>
+        <tr><td>-O all</td><td>All optimizations (default), <code>none</code> or a comma-separated list of passes.</td></tr>
         <tr><td>-t target</td><td>C, cpp (default), js, d, MATLAB, VST2 or tibia.</td></tr>
         <tr><td>-o path</td><td>Output directory. Defaults to build, with a subdirectory per target.</td></tr>
         <tr><td>-d true</td><td>Print compiler diagnostics.</td></tr>
       </table>
+      <p>Available passes are <code>foldConstants</code>, <code>simplifyAlgebra</code>, <code>copyPropagation</code>, <code>constantBranches</code>, <code>cse</code> and <code>sink</code>.</p>
+      <p>In the Playground, open <strong>Compiler</strong> to configure the current file. Include paths search folders in open tab names. <strong>Export</strong> sets the target, bindings and headers. They apply only to the exported code.</p>
       <p>This site uses the <a data-compiler href="https://github.com/paolomarrone/Zampogna">Zampogna source snapshot</a>. For matching behavior, including angle-bracket includes, run <code>npm ci</code> in that checkout and use <code>node src/zampogna-cli.js</code> in place of <code>zampogna</code>.</p>
     </article>
     <article id="api">
@@ -131,7 +134,8 @@ for (const { name, str } of files)
     <article id="execution">
       <h2>Execution model</h2>
       <p>Zampogna computes a static schedule. It can share common expressions within one branch and rate. Expressions that depend only on controls run on changes, outside the audio loop.</p>
-      <p>In the <a href="webide.html#example=rc_lowpass3">Playground graph</a>, open a block or follow a box marked ‹ upstream. Flat expands calls. Prepared separates initialization from processing. In Optimized, select a node to see its schedule position and control dependencies. The CSE checkbox affects the graph only.</p>
+      <p>In the <a href="webide.html#example=rc_lowpass3">Playground graph</a>, <strong>Blocks</strong> lets you open one call at a time. <strong>Flat</strong> expands all calls.</p>
+      <p><strong>Pre-optimization</strong> splits the computation into two graphs. <strong>Init</strong> computes initial values for delays and controls. <strong>Process</strong> computes each sample and updates the state. In <strong>Optimized</strong>, select a node to see its execution order and control dependencies.</p>
       <p>In C, call <code>&lt;block&gt;_init</code> once per instance. C++ initializes on construction. Set the sample rate before the first buffer. Changing it updates coefficients and preserves delay state. Reset initializes live delays on the next buffer.</p>
     </article>
     <article id="plots">

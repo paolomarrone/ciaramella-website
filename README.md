@@ -17,6 +17,11 @@ Each file keeps its own undo history until you close it or reload.
 Click an error location to jump to the line, including in another open file.
 While the code is invalid, the last successful preview stays visible.
 
+**Compiler** sets the entry block, controls, initial input values, include paths
+and optimizations. **Export** keeps bindings and headers separate for each target.
+Use **Copy command** to build with the same options and current knob values.
+Run it from the project root, or from Zampogna’s `examples/` for a built-in example.
+
 Drag a knob up or right to increase its value. Hold Shift for finer steps.
 Use the play button beside a knob to sweep its range.
 
@@ -38,10 +43,10 @@ Choose **then** or **else** to inspect a branch. Click a box marked **‹** to t
 its inputs or an operator to inspect its signals. Drag to pan. Zoom with
 Ctrl + wheel or the zoom buttons.
 
-**Blocks** preserves the call hierarchy. **Flat** expands calls. **Prepared** separates
-initialization from processing. **Optimized** adds the schedule and control
-dependencies. Toggle CSE to compare sharing on the same circuit. This affects
-the graph only.
+**Blocks** preserves the call hierarchy. **Flat** expands calls.
+**Pre-optimization** shows how the compiler initializes state (**Init**) and
+computes each sample (**Process**). **Optimized** shows the result of the
+selected passes, including execution order and control dependencies.
 
 ## Embed a runnable block
 

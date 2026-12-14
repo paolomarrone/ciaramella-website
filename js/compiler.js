@@ -3,18 +3,84 @@ import { sources } from './vendor/examples.js'
 
 // Tab names are file paths. Spaces, # and ? are literal characters.
 function resolve(from, name) {
-  const parts = name.startsWith('/') ? [] : from.split('/').slice(0, -1)
-  for (const part of name.split('/')) {
+  const path = name.startsWith('/') ? name : from.slice(0, from.lastIndexOf('/') + 1) + name
+  const parts = []
+  for (const part of path.split('/')) {
     if (part === '..') parts.pop()
     else if (part && part !== '.') parts.push(part)
   }
   return parts.join('/')
 }
 
-export function graphs({ code, entry, values, filename = 'main.crm', files = {} }) {
+function list(text) {
+  return text.split(',').map(s => s.trim()).filter(Boolean)
+}
+
+function pairs(text, numeric) {
+  const result = Object.create(null)
+  for (const pair of list(text)) {
+    const [key, value, extra] = pair.split('=').map(s => s.trim())
+    if (!key || !value || extra !== undefined) throw new Error('Expected name=value in ' + pair)
+    if (Object.hasOwn(result, key)) throw new Error('Duplicate name: ' + key)
+    if (numeric && !Number.isFinite(+value)) throw new Error('Expected a number for ' + key)
+    result[key] = numeric ? +value : value
+  }
+  return result
+}
+
+export function settings({ entry, controls, initial, includePaths, optimizations, debug }) {
+  if (!entry.trim()) throw new Error('Enter a block name.')
+  const values = Object.create(null)
+  const inputs = pairs(initial, true)
+  for (const key of list(controls)) {
+    if (!/^[a-zA-Z_]\w*$/.test(key)) throw new Error('Expected a control name. Set its value in Initial values.')
+    if (Object.hasOwn(values, key)) throw new Error('Duplicate control: ' + key)
+    values[key] = inputs[key] ?? 0
+    delete inputs[key]
+  }
+  const passes = optimizations.trim()
+  return {
+    entry: entry.trim(), values, initial: inputs, includePaths: list(includePaths), debug: !!debug,
+    optimizations: !passes || passes === 'all' ? undefined : passes === 'none' ? [] : list(passes)
+  }
+}
+
+export function exportSettings(bindings, headers) {
+  return { bindings: pairs(bindings, false), headers: list(headers) }
+}
+
+function compileOptions({ values, initial, optimizations, debug }) {
+  return { controls: Object.keys(values), initial: { ...initial, ...values }, optimizations, debug }
+}
+
+export function formatPairs(values, separator = ',') {
+  return Object.entries(values).map(([k, v]) => k + '=' + (Object.is(v, -0) ? '-0' : v)).join(separator)
+}
+
+function shellArg(s) {
+  return /^[\w+.,/:=@-]+$/.test(s) ? s : "'" + s.replaceAll("'", "'\\''") + "'"
+}
+
+export function buildCommand(project, target, { bindings = {}, headers = [] } = {}) {
+  const { entry, filename = 'main.crm', includePaths = [] } = project
+  const { controls, initial, optimizations, debug } = compileOptions(project)
+  const args = ['zampogna', '-i', entry, '-t', target]
+  if (controls.length) args.push('-c', controls.join(','))
+  if (Object.keys(initial).length) args.push('-V', formatPairs(initial))
+  for (const dir of includePaths) args.push('-I', dir)
+  if (optimizations) args.push('-O', optimizations.join(',') || 'none')
+  if (Object.keys(bindings).length) args.push('-B', formatPairs(bindings))
+  if (headers.length) args.push('-H', headers.join(','))
+  if (debug) args.push('-d', 'true')
+  args.push(filename.startsWith('-') ? './' + filename : filename)
+  return args.map(shellArg).join(' ')
+}
+
+export function graphs(project, { bindings, headers } = {}) {
+  const { code, entry, values, filename = 'main.crm', files = {}, includePaths, debug } = project
   const includes = new Set()
   const program = zampogna.buildGraph(code, {
-    filename,
+    filename, includePaths, bindings, debug,
     resolve,
     readFile: path => {
       includes.add(path)
@@ -29,14 +95,14 @@ export function graphs({ code, entry, values, filename = 'main.crm', files = {} 
     includes,
     flat,
     values,
-    inspect(cse = true) {
-      if (!cache || cache.cse !== cse || controls.some(k => values[k] !== cache.initial[k])) {
-        const initial = { ...values }
-        cache = { cse, initial, snapshot: zampogna.inspect(flat, { controls, initial, optimizations: { cse } }) }
+    inspect() {
+      if (!cache || controls.some(k => values[k] !== cache.initial[k])) {
+        const opts = compileOptions(project)
+        cache = { initial: opts.initial, snapshot: zampogna.inspect(flat, opts) }
       }
       return cache.snapshot
     },
-    compile: target => zampogna.compileGraph(flat, target, { controls, initial: values }),
+    compile: target => zampogna.compileGraph(flat, target, { ...compileOptions(project), bindings, headers }),
     processor() {
       const { process } = this.inspect().optimized
       const source = this.compile('js').find(f => f.name === 'processor.js').str

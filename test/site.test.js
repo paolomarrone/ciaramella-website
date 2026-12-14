@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { examples, groups } from '../js/catalog.js'
-import { diagnostic, graphs } from '../js/compiler.js'
+import { buildCommand, diagnostic, exportSettings, graphs, settings } from '../js/compiler.js'
 import { measure } from '../js/analysis.js'
 import { bounds } from '../js/plot.js'
 import { sources } from '../js/vendor/examples.js'
@@ -109,6 +109,59 @@ test('missing names omit the compiler scope dump and do not invent a line', () =
     assert.deepEqual(diagnostic(e), { message: 'ID not found: z' })
     return true
   })
+})
+
+test('compiler settings separate controls from other initial inputs', () => {
+  const project = {
+    code: 'include <local.crm>\ny = main(x,a) {\n v = gain(x,a)\n @v = x\n y = delay1(v)\n}',
+    files: { 'lib/local.crm': 'y = gain(x,g) { y = tan(g*x); }' },
+    ...settings({ entry: 'main', controls: 'a', initial: 'a=0.25, x=2', includePaths: './lib', optimizations: 'none' })
+  }
+  const preview = graphs(project)
+  assert.deepEqual([...preview.includes], ['lib/local.crm'])
+  assert.deepEqual(project.optimizations, [])
+  assert.equal(preview.processor().inputs, 1)
+  const [impulse] = measure(preview.processor(), 'impulse', project.values)
+  assert.equal(impulse[0], 2)
+  assert.equal(impulse[1], Math.fround(Math.tan(0.25)))
+
+  const code = graphs(project, exportSettings('tan=bw_tanf', 'bw_math.h')).compile('C')
+  const source = code.find(file => file.name === 'main.c').str
+  assert.match(source, /#include <bw_math.h>/)
+  assert.match(source, /bw_tanf\(/)
+  assert.match(preview.processor().source, /Math.tan\(/)
+})
+
+test('build commands follow the current knob values and omit default options', () => {
+  const project = { entry: 'main', filename: '-test.crm', values: {} }
+  assert.equal(buildCommand(project, 'js'), 'zampogna -i main -t js ./-test.crm')
+  project.values.gain = 0.75
+  assert.equal(buildCommand(project, 'C'), 'zampogna -i main -t C -c gain -V gain=0.75 ./-test.crm')
+})
+
+test('build commands preserve paths, non-control inputs and target options', () => {
+  const project = {
+    filename: "src/l'onda $1.crm",
+    ...settings({ entry: 'main', controls: 'a, b', initial: 'x=-0, a=0.25',
+      includePaths: 'local filters, lib', optimizations: 'none', debug: true })
+  }
+  const options = exportSettings('tan=custom::tan', 'one.h, two files.h')
+  assert.equal(buildCommand(project, 'cpp', options),
+    "zampogna -i main -t cpp -c a,b -V x=-0,a=0.25,b=0 -I 'local filters' -I lib -O none " +
+    "-B tan=custom::tan -H 'one.h,two files.h' -d true 'src/l'\\''onda $1.crm'")
+  project.optimizations = ['foldConstants', 'cse']
+  assert.match(buildCommand(project, 'js'), / -O foldConstants,cse -d true /)
+})
+
+test('the optimized graph follows the compilation passes', () => {
+  const options = { entry: 'rc_lowpass3', controls: 'cutoff, vol', initial: '', includePaths: '' }
+  const model = optimizations => graphs({ ...examples.rc_lowpass3, ...settings({ ...options, optimizations }) })
+  const count = passes => model(passes).inspect().optimized.process.nodes.length
+  assert.ok(count('none') > count('foldConstants, cse'))
+  assert.ok(count('none') > count('all'))
+  assert.throws(() => model('typo').processor(), /Unknown optimization/)
+  assert.throws(() => settings({ ...options, initial: 'vol=' }), /name=value/)
+  assert.throws(() => exportSettings('tan=f, tan=g', ''), /Duplicate/)
 })
 
 test('plot bounds follow the response without rounding to 6 dB or powers of two', () => {

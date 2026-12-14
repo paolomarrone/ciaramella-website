@@ -74,10 +74,10 @@ function blockRates(model, instance, rates) {
   return result
 }
 
-export function diagram(model, { stage = 'blocks', phase = 'process', instance = 1, cse = true } = {}) {
+export function diagram(model, { stage = 'blocks', phase = 'process', instance = 1 } = {}) {
   const { definitions, flat, values } = model
   const blocks = stage === 'blocks'
-  const snapshot = model.inspect(stage === 'optimized' ? cse : true)
+  const snapshot = model.inspect()
   const pair = snapshot[stage]
   const init = pair && phase === 'init'
   const graph = blocks ? definitions[flat.instances[instance].definition] : pair ? pair[phase] : flat

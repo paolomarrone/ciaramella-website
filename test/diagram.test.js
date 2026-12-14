@@ -43,9 +43,9 @@ test('each call has its own ports, rates and state before and after CSE', () => 
   const r = compact.nodes.find(n => n.label === 'R')
   assert.ok(r.prefix)
   assert.ok(overview(circuit.items, r.id).nodes.some(n => n.label === 'cutoff'))
-  const process = cse => diagram(model, { stage: 'optimized', cse }).graph
-  const shared = process(true)
-  const full = process(false)
+  const shared = diagram(model, { stage: 'optimized' }).graph
+  const unshared = graphs({ ...examples.rc_lowpass3, optimizations: { cse: false } })
+  const full = diagram(unshared, { stage: 'optimized' }).graph
   assert.ok(shared.nodes.length < full.nodes.length)
   for (const graph of [full, shared]) {
     assert.equal(graph.nodes.filter(n => n.op === 'DELAY1_EXPR').length, 3)
@@ -102,7 +102,7 @@ test('nested calls keep literal arguments and line up with their outer terminals
   checkLayout(frame.inside)
 })
 
-test('init uses current slider values without altering earlier snapshots', () => {
+test('init uses current control values without altering earlier snapshots', () => {
   const model = graphs({ ...examples.amp, values: { level: 0.25 } })
   const init = () => diagram(model, { stage: 'prepared', phase: 'init' })
   const first = init()

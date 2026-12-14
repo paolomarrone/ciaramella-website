@@ -1,14 +1,18 @@
 import { examples, fillExamples } from './catalog.js'
 import { move, position, trackEdits } from './editor-history.js'
-import { graphs } from './compiler.js'
+import { graphs, settings, exportSettings, buildCommand, formatPairs } from './compiler.js'
 import { icon } from './icons.js'
 import { titles } from './plot.js'
 
 const $ = selector => document.querySelector(selector)
 const demo = $('ciaramella-example')
 const field = demo.shadowRoot.querySelector('textarea')
-const settings = $('#settings')
-const fields = settings.elements
+const form = $('#settings')
+const fields = form.elements
+const target = $('#target')
+const bindings = $('#bindings')
+const headers = $('#headers')
+const command = $('#build-command')
 const tabs = []
 let current
 let urls = []
@@ -27,7 +31,7 @@ function saveSession() {
   clearTimeout(timer)
   if (!current) return
   remember()
-  const files = tabs.map(({ project, link, pos, view }) => ({ project, link, pos, view }))
+  const files = tabs.map(({ project, link, pos, view, exports }) => ({ project, link, pos, view, exports }))
   try {
     const data = JSON.stringify({ files, active: tabs.indexOf(current) })
     // Closing an idle window should not overwrite edits made in another one.
@@ -52,6 +56,7 @@ document.addEventListener('visibilitychange', () => {
 function clearExport() {
   urls.forEach(url => URL.revokeObjectURL(url))
   urls = []
+  command.hidden = true
   $('#exports').replaceChildren()
   $('#export-error').textContent = ''
 }
@@ -66,10 +71,12 @@ function download(name, text) {
 }
 
 function exportFiles() {
-  demo.pauseParameters()
   clearExport()
   try {
-    const files = graphs(demo.project).compile($('#target').value)
+    const options = exportSettings(bindings.value, headers.value)
+    const files = graphs(demo.project, options).compile(target.value)
+    command.querySelector('code').textContent = buildCommand(demo.project, target.value, options)
+    command.hidden = false
     files.forEach(({ name, str }, index) => {
       const file = document.createElement('details')
       file.open = index === 0
@@ -85,11 +92,23 @@ function exportFiles() {
   }
 }
 
+function selectTarget() {
+  const options = current.exports[target.value]
+  bindings.value = options?.bindings || ''
+  headers.parentElement.hidden = !['C', 'cpp', 'tibia', 'VST2'].includes(target.value)
+  headers.value = headers.parentElement.hidden ? '' : options?.headers || ''
+  exportFiles()
+}
+
 function configure() {
   demo.pauseParameters()
-  const { entry, values } = demo.project
+  const { entry, values, initial, includePaths = [], optimizations, debug } = demo.project
   fields.entry.value = entry
-  fields.params.value = Object.entries(values).map(([k, v]) => k + '=' + v).join(', ')
+  fields.controls.value = Object.keys(values).join(', ')
+  fields.initial.value = formatPairs({ ...initial, ...values }, ', ')
+  fields.includePaths.value = includePaths.join(', ')
+  fields.optimizations.value = optimizations ? optimizations.join(', ') || 'none' : 'all'
+  fields.debug.checked = !!debug
   $('.notice').textContent = ''
   $('#config').showModal()
 }
@@ -113,7 +132,6 @@ function saveProject() {
   const { files, view, ...project } = demo.project
   current.project = { ...project, values: { ...project.values } }
   scheduleSave()
-  clearExport()
 }
 
 function rename(tab) {
@@ -184,6 +202,7 @@ function add(project, saved) {
   const close = document.createElement('button')
   close.innerHTML = icon('close', 15)
   const tab = { project: { ...project, filename }, button, label, close, edit }
+  tab.exports = saved?.exports || {}
   tab.link = saved?.link
   tab.view = saved?.view
   tab.pos = saved?.pos
@@ -216,17 +235,8 @@ function newFile() {
 }
 
 function apply() {
-  const entry = fields.entry.value.trim()
-  const values = Object.create(null)
-  if (!entry) throw new Error('Enter a block name.')
-  for (const pair of fields.params.value.split(',').filter(s => s.trim())) {
-    const [key, value = '0', extra] = pair.split('=').map(s => s.trim())
-    if (!key || Object.hasOwn(values, key)) throw new Error('List each control once.')
-    if (extra !== undefined || !value || !Number.isFinite(+value)) throw new Error('Expected a number for ' + key + '.')
-    values[key] = +value
-  }
-  demo.project = { ...demo.project, entry, values }
-  saveProject()
+  const options = settings(Object.fromEntries(new FormData(form)))
+  current.project = { ...current.project, ...options }
   activate(current)
   $('#config').close()
 }
@@ -239,7 +249,7 @@ demo.addEventListener('openline', ({ detail }) => {
   activate(tab)
   demo.goToLine(detail.line)
 })
-settings.onsubmit = e => {
+form.onsubmit = e => {
   e.preventDefault()
   try { apply() } catch (error) { $('.notice').textContent = error.message }
 }
@@ -324,18 +334,26 @@ $('#file').onchange = async e => {
   }
   e.target.value = ''
 }
-$('#target').onchange = exportFiles
-$('#export').onclick = () => {
+target.onchange = selectTarget
+$('#output').onclose = clearExport
+bindings.oninput = headers.oninput = () => {
+  current.exports[target.value] = { bindings: bindings.value, headers: headers.value }
+  scheduleSave()
   exportFiles()
+}
+$('#export').onclick = () => {
+  demo.pauseParameters()
+  selectTarget()
   $('#output').showModal()
 }
 
 function validProject(project) {
-  const { code, entry, filename, values, ranges = {}, plot = 'frequency' } = project || {}
+  const { code, entry, filename, values, ranges = {}, plot = 'frequency', includePaths = [], optimizations = [] } = project || {}
   return typeof code === 'string' && typeof entry === 'string' &&
     (filename === undefined || typeof filename === 'string') &&
     values && typeof values === 'object' && Object.values(values).every(Number.isFinite) &&
     ranges && typeof ranges === 'object' && Object.values(ranges).every(Array.isArray) &&
+    Array.isArray(includePaths) && Array.isArray(optimizations) &&
     Object.hasOwn(titles, plot)
 }
 

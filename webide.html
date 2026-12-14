@@ -22,7 +22,8 @@
   </div>
   <a class="reference" href="reference.html" target="_blank">Reference <span data-icon="external"></span></a>
   <button class="theme" aria-label="Switch theme"></button>
-  <button class="button dark" id="export"><span data-icon="code"></span> Export</button>
+  <button id="configure" aria-label="Compiler settings"><span data-icon="sliders"></span>Compiler</button>
+  <button class="button dark" id="export" aria-label="Export"><span data-icon="code"></span><span>Export</span></button>
 </header>
 <main>
   <ciaramella-example studio>
@@ -31,9 +32,6 @@
       <div id="tabs" aria-label="Source files"></div>
       <button id="add" title="New file" aria-label="New file">+</button>
     </div>
-    <button id="configure" slot="settings" title="Entry block and controls">
-      <span data-icon="sliders"></span><span>Configure</span>
-    </button>
     <div class="split" id="column" slot="column" role="separator" aria-label="Editor width" tabindex="0" aria-orientation="vertical"></div>
     <div class="split" id="row" slot="row" role="separator" aria-label="Editor height" tabindex="0" aria-orientation="horizontal"></div>
   </ciaramella-example>
@@ -41,20 +39,28 @@
 <dialog id="config" aria-labelledby="config-title">
   <form id="settings">
     <div class="title">
-      <h2 id="config-title">Configure block</h2>
+      <h2 id="config-title">Compiler settings</h2>
       <button class="cancel" type="button" aria-label="Close settings" data-icon="close"></button>
     </div>
-    <label>Entry block<input name="entry" required spellcheck="false" placeholder="lowpass"></label>
-    <label>Controls<input name="params" spellcheck="false" placeholder="cutoff=800, resonance=1"></label>
-    <p>Separate controls with commas. A bare name starts at zero.</p>
+    <label>Entry block <small>-i</small><input name="entry" required spellcheck="false" placeholder="lowpass"></label>
+    <label>Controls <small>-c</small><textarea name="controls" rows="1" spellcheck="false" placeholder="cutoff, resonance"></textarea></label>
+    <label>Initial values <small>-V</small><textarea name="initial" rows="1" spellcheck="false" placeholder="cutoff=800, resonance=1"></textarea></label>
+    <label>Include paths <small>-I</small><input name="includePaths" spellcheck="false" placeholder="lib, filters"></label>
+    <p>Search open files in these folders before the built-in library.</p>
+    <label>Optimizations <small>-O</small><input name="optimizations" spellcheck="false" placeholder="all"></label>
+    <p>Use all, none or a comma-separated <a href="reference.html#cli" target="_blank">list of passes</a>.</p>
+    <label class="debug"><input type="checkbox" name="debug"> Log to browser console <small>-d</small></label>
     <p class="notice" role="alert"></p>
-    <button class="button dark">Apply</button>
+    <div class="apply">
+      <p>Target, bindings and headers are in Export.</p>
+      <button class="button dark">Apply</button>
+    </div>
   </form>
 </dialog>
 <dialog id="output" aria-label="Export">
   <div class="title">
     <h2>Export</h2>
-    <select id="target" aria-label="Target">
+    <select id="target" aria-label="Target" title="Target (-t)">
       <option value="C">C</option>
       <option value="cpp">C++</option>
       <option value="js">JavaScript + Web Audio</option>
@@ -65,7 +71,14 @@
     </select>
     <button class="cancel" type="button" aria-label="Close export" data-icon="close"></button>
   </div>
+  <div class="fields">
+    <label>Function bindings <small>-B</small><input id="bindings" spellcheck="false" placeholder="tan=bw_tanf"></label>
+    <label>Headers <small>-H</small><input id="headers" spellcheck="false" placeholder="bw_math.h"></label>
+  </div>
   <p id="export-error" role="alert"></p>
+  <button id="build-command" data-copy aria-label="Copy build command" title="Copy build command" hidden>
+    <code></code><span data-icon="copy"></span>Copy command
+  </button>
   <div id="exports"></div>
 </dialog>
 </body>

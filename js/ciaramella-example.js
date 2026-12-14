@@ -72,7 +72,6 @@ template.innerHTML = `
         <button hidden class="choose" title="Choose audio file">Choose file</button>
       </div>
       <div class="params"></div>
-      <slot name="settings"></slot>
     </div>
   </div>`
 

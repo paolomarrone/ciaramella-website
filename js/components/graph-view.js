@@ -14,12 +14,11 @@ template.innerHTML = `
     <div class="toolbar">
       <select class="stage" aria-label="Graph stage">
         <option value="blocks">Blocks</option><option value="flat">Flat</option>
-        <option value="prepared">Prepared</option><option value="optimized">Optimized</option>
+        <option value="prepared">Pre-optimization</option><option value="optimized">Optimized</option>
       </select>
       <select class="phase" aria-label="Graph phase" hidden>
         <option value="process">Process</option><option value="init">Init</option>
       </select>
-      <label title="Common subexpression elimination in this view only" hidden><input type="checkbox" checked> CSE</label>
       <button class="scope" hidden></button>
       ${button('expand', 'Expand graph')}
     </div>
@@ -77,12 +76,7 @@ class CiaramellaGraph extends HTMLElement {
     })
     this.stage = $('.stage')
     this.phase = $('.phase')
-    this.cse = $('input')
     this.stage.onchange = this.phase.onchange = () => this.reset()
-    this.cse.onchange = () => {
-      this.path.length = 1
-      this.render()
-    }
     $('.root').onchange = e => this.showOutputs(false, e.target.value)
     $('.scope').onclick = () => this.showOutputs(!this.view.all)
     $('.back').onclick = () => this.back(this.path.length - 2)
@@ -128,7 +122,7 @@ class CiaramellaGraph extends HTMLElement {
       const row = document.createElement('div')
       row.className = 'stages'
       row.innerHTML = icon('graph', 16)
-      const hints = ['Show block calls', 'Expand all calls', 'Separate initialization and processing', 'Show schedule and optimizations']
+      const hints = ['Show block calls', 'Expand all calls', 'Init and process graphs before optimization', 'Show schedule and optimizations']
       for (const option of this.stage.options) {
         const tab = document.createElement('button')
         tab.textContent = option.text
@@ -322,11 +316,10 @@ class CiaramellaGraph extends HTMLElement {
     const { instance, focus, caller, all } = this.view
     const stage = this.stage.value
     const phase = this.phase.value
-    const { items, pair } = diagram(this.model, { stage, phase, instance, cse: this.cse.checked })
+    const { items, pair } = diagram(this.model, { stage, phase, instance })
     for (const button of this.shadowRoot.querySelectorAll('.stages button'))
       button.setAttribute('aria-pressed', button.value === stage)
     this.phase.hidden = !pair
-    this.cse.parentElement.hidden = stage !== 'optimized'
     const start = this.traceRoot(items)
     this.scene = all ? layout(items, null, Infinity, caller) : overview(items, start, caller)
     if (stage === 'blocks') this.view.base = { items, focus: this.scene.focus, depth: this.scene.depth, caller }

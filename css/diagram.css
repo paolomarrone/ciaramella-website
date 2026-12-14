@@ -17,18 +17,16 @@ dialog::backdrop { background:#15161acf; backdrop-filter:blur(4px) }
   background:radial-gradient(circle,color-mix(in srgb,var(--line) 79%,transparent) .8px,transparent 1px) center/18px 18px,var(--bg);
   color:var(--muted); font:12px/1.35 DM,sans-serif;
 }
-.toolbar,.tools,.trail,.zoom,button,label,.tools span,.detail { display:flex; align-items:center }
+.toolbar,.tools,.trail,.zoom,button,.tools span,.detail { display:flex; align-items:center }
 .toolbar,.tools { gap:8px; padding:12px 16px }
 .toolbar { padding-bottom:0 }
-button,select,.zoom,label {
+button,select,.zoom {
   font:inherit; font-weight:550; color:var(--ink); cursor:pointer; padding:0; margin:0;
   border:1px solid var(--line); border-radius:7px; background:var(--bg); height:30px;
 }
 button { justify-content:center; width:30px }
-select,.scope,label,.trace { width:auto; padding:0 8px }
-label { gap:4px }
-input { accent-color:var(--accent); margin:0 }
-button:hover,select:hover,label:hover { background:var(--soft); border-color:var(--muted) }
+select,.scope,.trace { width:auto; padding:0 8px }
+button:hover,select:hover { background:var(--soft); border-color:var(--muted) }
 button:focus-visible,select:focus-visible { outline:2px solid var(--accent) }
 .expand,.zoom { margin-left:auto }
 .trail { gap:8px; padding:9px 16px 0; min-height:32px }
@@ -102,7 +100,7 @@ button:focus-visible,select:focus-visible { outline:2px solid var(--accent) }
   .tools span { font-size:11px; gap:3px }
   .tools span::before { width:9px }
   .trail { padding:6px 9px 0 }
-  select,.scope,label { padding:0 4px; font-size:11px }
+  select,.scope { padding:0 4px; font-size:11px }
   .toolbar { flex-wrap:wrap }
   .zoom button { width:29px }
 }
