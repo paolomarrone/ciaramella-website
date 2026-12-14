@@ -11,6 +11,9 @@ Run `npm test` with Node.js 18 or later to check the examples, plots and graph l
 
 ## Playground
 
+On phones, switch between Code, Graph and Plot. Open Controls to change the audio
+input or adjust the knobs. Pinch to zoom. Touch the plot to read a value.
+
 The browser remembers open files, block settings and cursor positions locally.
 Each file keeps its own undo history until you close it or reload.
 

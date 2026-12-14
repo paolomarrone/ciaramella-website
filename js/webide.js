@@ -1,5 +1,6 @@
 import { examples, fillExamples } from './catalog.js'
 import { move, position, trackEdits } from './editor-history.js'
+import { mobileLayout } from './mobile.js'
 import { graphs, settings, exportSettings, buildCommand, formatPairs } from './compiler.js'
 import { icon } from './icons.js'
 import { titles } from './plot.js'
@@ -18,6 +19,7 @@ let current
 let urls = []
 
 trackEdits(field, () => current)
+const showCode = mobileLayout(demo, field)
 
 const storageKey = 'ciaramella.playground'
 let timer, lastSaved
@@ -114,6 +116,7 @@ function configure() {
 }
 
 function activate(tab) {
+  if (tab !== current) showCode(tab.project)
   if (current) {
     remember()
     if (current !== tab && location.hash) history.replaceState(null, '', location.pathname + location.search)
@@ -139,6 +142,8 @@ function rename(tab) {
   const file = tab.project.filename
   const input = tab.input = document.createElement('input')
   input.setAttribute('aria-label', 'Filename')
+  input.enterKeyHint = 'done'
+  input.autocapitalize = 'off'
   input.spellcheck = false
   input.value = file
   tab.label.replaceWith(input)
@@ -246,7 +251,8 @@ $('#configure').onclick = configure
 demo.addEventListener('openline', ({ detail }) => {
   const tab = tabs.find(t => t.project.filename === detail.file)
   if (!tab) return
-  activate(tab)
+  if (tab !== current) activate(tab)
+  else showCode()
   demo.goToLine(detail.line)
 })
 form.onsubmit = e => {

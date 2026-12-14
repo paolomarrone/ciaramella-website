@@ -33,6 +33,7 @@ a:hover,button:hover { color:var(--ink) }
   display:grid; grid-template-columns:1fr 1fr;
   background:var(--bg); border:1px solid var(--line); border-radius:14px; overflow:hidden;
 }
+.workspace { display:contents }
 .source,.analysis { min-width:0; display:flex; flex-direction:column }
 .source { border-right:1px solid var(--line) }
 .analysis { container:plot / inline-size }
@@ -59,22 +60,21 @@ a:hover,button:hover { color:var(--ink) }
   min-height:clamp(194px, calc(var(--lines)*var(--lh) + 2*var(--pad)), 340px);
   overflow:hidden; cursor:text;
 }
-pre,textarea,.numbers {
+pre,textarea {
   font: 14px/var(--lh, 23px) Plex,monospace; white-space:pre; tab-size:4;
   font-variant-ligatures:none; letter-spacing:0; margin:0;
 }
-.editor pre,textarea,.numbers {
+.editor pre,textarea {
   position:absolute; top:0; left:var(--gutter); padding:var(--pad) 14px var(--pad) 0;
 }
-.editor pre,.numbers { pointer-events:none; user-select:none }
-.numbers {
-  left:0; width:var(--gutter); padding-right:21px; text-align:right;
-  font-size:12px; color:var(--muted); background:var(--bg); z-index:1;
+.editor pre { pointer-events:none; user-select:none }
+[data-line] { display:block; min-height:var(--lh); position:relative }
+[data-line]::before {
+  content:attr(data-line); box-sizing:border-box; position:absolute; top:0; bottom:0;
+  left:calc(var(--scroll-x) - var(--gutter)); width:var(--gutter); padding-right:21px; text-align:right;
+  font-size:12px; color:var(--muted); background:var(--bg);
 }
-.numbers::after {
-  content:""; position:absolute; left:0; width:4px; height:var(--lh);
-  top:calc(var(--pad) + var(--error-line, -2) * var(--lh)); background:var(--accent);
-}
+.invalid::before { box-shadow:inset 4px 0 var(--accent) }
 textarea {
   height:100%; width:calc(100% - var(--gutter)); resize:none; border:none;
   color:transparent; background:transparent; caret-color:var(--ink); outline:none;
@@ -118,6 +118,8 @@ textarea::selection { background:color-mix(in srgb,var(--accent) 20%,transparent
 .transport,.audio { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
 .transport { grid-column:1/-1; align-items:flex-start; padding:17px 21px; gap:22px; border-top:1px solid var(--line) }
 .audio { gap:12px }
+.picker { display:contents }
+.picker label,slot[name=keys],slot[name=panes] { display:none }
 .play {
   height:39px; width:97px; background:var(--ink); color:var(--bg);
   border-radius:7px; font-weight:650; font-size:14px;
@@ -145,9 +147,9 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 .parameter button:disabled { opacity:.45; cursor:default }
 .dial {
   position:relative; flex:none; width:38px; height:38px; border-radius:50%;
+  touch-action:none; user-select:none; cursor:ns-resize;
   background:conic-gradient(from 225deg,var(--accent) var(--angle),var(--line) var(--angle) 270deg,transparent 270deg);
 }
-  touch-action:none; user-select:none; cursor:ns-resize;
 .dial::before,.dial::after { content:""; position:absolute; border-radius:50% }
 .dial::before { inset:3px; background:var(--bg); border:2px solid var(--soft); box-shadow:0 1px 3px #0002 }
 .dial::after {
@@ -167,13 +169,29 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   .display { min-height:185px }
   .head { height:46px; padding:0 14px; gap:5px }
   .head strong,textarea,pre { font-size:13px }
-  .numbers { padding-right:14px }
+  [data-line]::before { padding-right:14px }
   .views { gap:15px }
   .transport { padding:14px; gap:12px }
-  .params { flex-basis:100%; gap:10px; grid-template-columns:repeat(auto-fill,minmax(min(138px,100%),1fr)) }
-  .parameter { gap:4px; max-width:142px }
+  .audio { flex:1 }
+  .input { flex:1 }
+  :host(:not([studio])) .audio:has(.input[hidden]) .play { width:100% }
+  .params { flex-basis:100%; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(148px,100%),1fr)) }
+  .parameter { gap:6px; max-width:none }
   .parameter div { font-size:11px }
-  .dial { width:34px; height:34px }
+  .parameter button { width:34px; height:34px }
+  :host(:not([studio])) .parameter:only-child { grid-column:1/-1 }
+  :host(:not([studio])) .parameter:only-child button { width:98px; border-radius:7px; font-size:13px }
+  :host(:not([studio])) .parameter:only-child button::after { content:'Animate' }
+  :host(:not([studio])) .parameter:only-child button[aria-pressed=true]::after { content:'Pause' }
+  :host(:not([studio])) .editor { --gutter:35px; --lh:24px; min-height:clamp(150px, calc(var(--lines)*var(--lh) + 2*var(--pad)), 330px) }
+  :host(:not([studio])) .editor :is(pre,textarea) {
+    font-size:16px; padding-right:8px; width:calc(100% - var(--gutter));
+    white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2; scrollbar-width:none;
+  }
+  :host(:not([studio])) .analysis .head { height:52px }
+  :host(:not([studio])) .plot-tools button { width:34px; height:34px }
+  :host(:not([studio])) .plot-select { font-size:14px; height:36px }
+  :host(:not([studio])) .open { width:38px; height:40px }
 }
 @container example (max-width: 390px) {
   .head,.views button { font-size:12px }
@@ -216,37 +234,108 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   .transport:has(.parameter:nth-child(4)) .params { flex-basis:100% }
   :host([studio]) .transport { padding:12px 16px; gap:12px }
 }
-@container example (max-width:760px) {
-  :host([studio]) .instrument { height:auto; grid-template-columns:100%; grid-template-rows:repeat(5,auto) }
-  :host([studio]) .editor { min-height:clamp(154px,calc(var(--lines)*23px + 25px),270px); --gutter:37px; --pad:13px; --lh:23px }
-  :host([studio]) .transport { grid-row:3; padding:10px 14px; gap:9px }
-  :host([studio]) ciaramella-graph { grid-column:1; grid-row:4; height:clamp(300px,42dvh,410px); border:0; border-top:1px solid var(--line) }
-  :host([studio]) .analysis { grid-row:5 }
-  :host([studio]) .analysis .head { border:0; padding:0 12px }
-  :host([studio]) .head { height:41px }
-  :host([studio]) .views button { font-size:12px }
-  :host([studio]) .display { height:210px; min-height:210px; padding-left:7px }
-  :host([studio]) .audio { flex:1 }
-  :host([studio]) .play,:host([studio]) select { height:34px }
-}
-
 @container plot (max-width:540px) {
   :host([studio]) .head small { display:none }
   :host([studio]) .views,.views { gap:12px }
 }
-@container plot (max-width:435px) {
+@container plot (max-width:475px) {
   .analysis .head,:host([studio]) .analysis .head { padding:0 10px; gap:5px }
   :host([studio]) .views,.views { gap:9px }
   :host([studio]) .views button,.views button { font-size:12px }
   .plot-tools button { width:22px }
   :host([studio]) .fold { width:20px }
+  .views:has(:nth-child(5)) { display:none }
+  .views:has(:nth-child(5)) + .plot-select { display:block }
 }
 
-@container plot (max-width:385px) {
+@container plot (max-width:390px) {
   .views { display:none }
   .plot-select:not(:empty) { display:block }
 }
-@container plot (max-width:475px) {
-  .views:has(:nth-child(5)) { display:none }
-  .views:has(:nth-child(5)) + .plot-select { display:block }
+@container plot (max-width:520px) {
+  :host(:not([studio])) .views { display:none }
+  :host(:not([studio])) .plot-select:not(:empty) { display:block }
+}
+
+:host([mobile]) .instrument {
+  height:100%; min-height:0; grid-template-columns:100%; grid-template-rows:minmax(0,1fr) auto auto;
+}
+:host([mobile]) .workspace {
+  display:grid; grid-template-columns:100%; grid-template-rows:minmax(0,1fr) auto; container:workspace / size;
+}
+:host([mobile]) :is(.source,.analysis,ciaramella-graph) { grid-area:1/1; min-height:0; border:0 }
+:host([mobile]:not([data-pane=code])) .source,
+:host([mobile]:not([data-pane=plot])) .analysis,
+:host([mobile]:not([data-pane=graph])) ciaramella-graph { visibility:hidden }
+:host([mobile]) .source .head { height:44px; padding:0 }
+:host([mobile]) .editor { --gutter:36px; --pad:14px; --lh:25px }
+:host([mobile]) [data-line]::before { padding-right:12px }
+:host([mobile]) .editor :is(pre,textarea) {
+  font-size:16px; tab-size:2; -webkit-text-size-adjust:100%;
+  width:calc(100% - var(--gutter)); white-space:pre-wrap; overflow-wrap:anywhere; scrollbar-width:none;
+}
+:host([mobile]) .analysis .head { height:50px; background:var(--soft) }
+:host([mobile]) .views,:host([mobile][data-pane=plot]) .fold { display:none }
+:host([mobile]) .plot-select:not(:empty) { display:block; font-size:14px; height:36px }
+:host([mobile]) .plot-tools { background:var(--bg) }
+:host([mobile]) .plot-tools button { width:42px; height:36px; font-size:19px }
+:host([mobile]) .display { padding:17px 18px 15px 6px }
+:host([mobile]) .graph { touch-action:none }
+:host([mobile][data-pane=plot]) :is(.plot-tools,.display) { display:flex }
+@container workspace (min-height:540px) {
+  :host([mobile]:not([data-pane=plot],[editing])) .analysis {
+    visibility:visible; grid-row:2; height:min(39cqh,300px); border-top:1px solid var(--line);
+  }
+  :host([mobile][folded]:not([data-pane=plot],[editing])) .analysis { height:50px }
+  :host([mobile]) .fold { width:36px; height:40px }
+}
+:host([mobile]) .error { padding:8px 12px; max-height:18dvh }
+:host([mobile]) .transport {
+  display:grid; grid-row:3; grid-template-columns:repeat(2,minmax(0,1fr)) 64px;
+  grid-template-areas:"input input input" "knobs knobs knobs" "nav nav play";
+  gap:0 6px; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); align-items:center;
+}
+:host([mobile]:not([editing])) slot[name=panes],
+:host([mobile][editing]) slot[name=keys] { display:block; grid-area:nav }
+:host([mobile]) .audio { display:contents }
+:host([mobile]) .play { grid-area:play; justify-self:center; font-size:0; width:48px; height:48px; border-radius:50%; gap:0 }
+:host([mobile]) .play svg { height:22px; width:22px }
+:host([mobile]) :is(.params,.picker) { display:none }
+:host([mobile][controls-open]:not([editing])) .picker:has(.input:not([hidden])) {
+  display:flex; grid-area:input; align-items:center; gap:12px; padding:6px 10px 10px;
+}
+:host([mobile]) .picker label { display:block; font-weight:550 }
+:host([mobile]) .input { flex:1; min-width:0 }
+:host([mobile]) .choose { overflow:hidden; display:block; text-overflow:ellipsis }
+:host([mobile][controls-open]:not([editing])) .params:not(:empty) {
+  grid-area:knobs; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(152px,100%),1fr));
+  overflow:auto; max-height:clamp(72px,100dvh - 450px,32dvh); padding:7px 8px 12px; gap:13px 15px; overscroll-behavior:contain;
+}
+:host([mobile]) .parameter { max-width:none; gap:7px }
+:host([mobile]) .parameter div { font-size:11px }
+:host([mobile]) .dial { width:42px; height:42px }
+:host([mobile]) .parameter button { width:35px; height:35px }
+@media (orientation:portrait) {
+  :host([mobile][controls-open]) .transport:has(.parameter:only-child):has(.input:not([hidden]) ~ .choose[hidden]) {
+    grid-template-areas:"input knobs knobs" "nav nav play";
+    & .picker { padding-right:0 }
+    & .picker label { display:none }
+    & .params { grid-template-columns:1fr }
+  }
+}
+@media (min-width:540px) and (orientation:landscape) {
+  :host([mobile]) .instrument { grid-template-columns:minmax(0,1fr) auto }
+  :host([mobile]:not([editing])) .transport {
+    --drawer:min(31vw,210px);
+    grid-area:1/2/4/3; grid-template-columns:auto 64px; grid-template-rows:auto minmax(0,1fr) 60px;
+    grid-template-areas:"input nav" "knobs nav" "knobs play";
+    border-left:1px solid var(--line); border-top:none; padding-left:0;
+  }
+  :host([mobile]) slot[name=panes] { align-self:stretch }
+  :host([mobile][controls-open]:not([editing])) .picker:has(.input:not([hidden])) {
+    width:var(--drawer); padding:6px 6px 8px 12px; flex-wrap:wrap;
+  }
+  :host([mobile][controls-open]:not([editing])) .params:not(:empty) {
+    width:var(--drawer); align-self:stretch; align-content:start; max-height:none; padding-left:12px;
+  }
 }

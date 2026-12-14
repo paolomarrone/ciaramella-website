@@ -1,4 +1,6 @@
 const paths = {
+  plot: '<path d="M2 12c4 0 6-14 10 0s6 0 10 0"/>',
+  undo: '<path d="M3 4v7h7M3 11l4-4a8 8 0 1 1 0 11"/>',
   folder: '<path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h7a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9z"/>',
   pencil: '<path d="m16 4 4 4M4 20l5-1L21 7a2 2 0 0 0-4-4L5 15z"/>',
   sliders: '<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',

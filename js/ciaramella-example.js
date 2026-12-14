@@ -34,42 +34,48 @@ const template = document.createElement('template')
 template.innerHTML = `
   <link rel="stylesheet" href="${relative('css/example.css')}">
   <div class="instrument">
-    <div class="source">
-      <div class="head">
-        <slot name="files"><strong>${icon('code')}<span class="filename"></span></strong></slot>
-      </div>
-      <div class="editor">
-        <div class="numbers" aria-hidden="true"></div>
-        <pre aria-hidden="true"></pre>
-        <textarea spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" aria-label="Ciaramella source"></textarea>
-      </div>
-    </div>
-    <div class="analysis">
-      <div class="head">
-        <div class="views" role="group" aria-label="Output view"></div>
-        <select class="plot-select" aria-label="Output view"></select>
-        <div class="plot-tools" role="group" aria-label="Plot zoom" hidden>
-          <button class="zoom-out" title="Zoom out" aria-label="Zoom out of plot">−</button>
-          <button class="auto-scale" title="Fit plot and follow changes" aria-label="Fit plot">${icon('fit', 14)}</button>
-          <button class="zoom-in" title="Zoom in · Ctrl + wheel" aria-label="Zoom into plot">+</button>
+    <div class="workspace">
+      <div class="source">
+        <div class="head">
+          <slot name="files"><strong>${icon('code')}<span class="filename"></span></strong></slot>
         </div>
-        <a class="open" title="Open in Playground" aria-label="Open in Playground">${icon('external')}</a>
+        <div class="editor">
+          <pre aria-hidden="true"></pre>
+          <textarea spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Ciaramella source"></textarea>
+        </div>
       </div>
-      <div class="display">
-        <ciaramella-graph hidden></ciaramella-graph>
-        <svg class="graph" role="img"></svg>
-        <pre class="generated" tabindex="0" hidden></pre>
-        <div class="legend"></div>
+      <div class="analysis">
+        <div class="head">
+          <div class="views" role="group" aria-label="Output view"></div>
+          <select class="plot-select" aria-label="Output view"></select>
+          <div class="plot-tools" role="group" aria-label="Plot zoom" hidden>
+            <button class="zoom-out" title="Zoom out" aria-label="Zoom out of plot">−</button>
+            <button class="auto-scale" title="Fit plot and follow changes" aria-label="Fit plot">${icon('fit', 14)}</button>
+            <button class="zoom-in" title="Zoom in · Ctrl + wheel" aria-label="Zoom into plot">+</button>
+          </div>
+          <a class="open" title="Open in Playground" aria-label="Open in Playground">${icon('external')}</a>
+        </div>
+        <div class="display">
+          <ciaramella-graph hidden></ciaramella-graph>
+          <svg class="graph" role="img"></svg>
+          <pre class="generated" tabindex="0" hidden></pre>
+          <div class="legend"></div>
+        </div>
       </div>
     </div>
     <slot name="column"></slot><slot name="row"></slot>
     <div class="error" role="alert" hidden></div>
     <div class="transport">
+      <slot name="panes"></slot>
+      <slot name="keys"></slot>
       <div class="audio">
         <button class="play" disabled></button>
-        <select class="input" aria-label="Audio input"></select>
-        <input hidden class="upload" type="file" accept="audio/*">
-        <button hidden class="choose" title="Choose audio file">Choose file</button>
+        <div class="picker">
+          <label for="loop">Input</label>
+          <select class="input" id="loop" aria-label="Audio input"></select>
+          <input hidden class="upload" type="file" accept="audio/*">
+          <button hidden class="choose" title="Choose audio file">Choose file</button>
+        </div>
       </div>
       <div class="params"></div>
     </div>
@@ -86,7 +92,7 @@ class CiaramellaExample extends HTMLElement {
     this.studio = this.hasAttribute('studio')
     if (this.studio) {
       this.diagram.setAttribute('studio', '')
-      this.$('.instrument').append(this.diagram)
+      this.$('.workspace').append(this.diagram)
       const fold = document.createElement('button')
       fold.innerHTML = icon('collapse')
       fold.className = 'fold'
@@ -206,14 +212,15 @@ class CiaramellaExample extends HTMLElement {
     box.hidden = !message
     box.textContent = message
     const here = location?.file === (this.project?.filename || 'main.crm')
-    this.$('.numbers').style.setProperty('--error-line', here ? location.line - 1 : null)
+    this.$('.invalid')?.classList.remove('invalid')
+    if (here) this.$('.editor pre').children[location.line - 1]?.classList.add('invalid')
     if (!location) return
     const { file, line } = location
     if (here || Object.hasOwn(this.project.files || {}, file)) {
       const link = document.createElement('button')
       link.textContent = file + ':' + line
       link.onclick = () => {
-        if (here) this.goToLine(line)
+        if (here && !this.studio) this.goToLine(line)
         else this.dispatchEvent(new CustomEvent('openline', { detail: location }))
       }
       box.prepend(link, ' ')
@@ -226,7 +233,8 @@ class CiaramellaExample extends HTMLElement {
     const start = lines.slice(0, line - 1).reduce((n, s) => n + s.length + 1, 0)
     field.focus()
     field.setSelectionRange(start, start + (lines[line - 1]?.length || 0))
-    field.scrollTop = (line - 1) * parseFloat(getComputedStyle(field).lineHeight) - field.clientHeight / 2
+    const row = this.$('.editor pre').children[line - 1]
+    if (row) field.scrollTop = row.offsetTop - field.clientHeight / 2
   }
 
   link() {
@@ -282,6 +290,7 @@ class CiaramellaExample extends HTMLElement {
       return
     }
     const { inputs, outputs } = this.program
+    this.toggleAttribute('has-controls', inputs > 0 || this.$('.params').childElementCount > 0)
     this.$('.input').hidden = !inputs
     this.$('.choose').hidden = !inputs || this.project.input !== 'file'
     this.$('.play').disabled = false

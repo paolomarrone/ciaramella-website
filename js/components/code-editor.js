@@ -10,7 +10,7 @@ function highlight(text) {
     result.append(text.slice(offset, match.index), span)
     offset = match.index + match[0].length
   }
-  result.append(text.slice(offset) + '\n')
+  result.append(text.slice(offset))
   return result
 }
 
@@ -54,6 +54,12 @@ function editLines(code, from, start, end, key, unit) {
 }
 
 export function edit(code, start, end, key) {
+  if (key === '()' || key === '{}') {
+    const text = key[0] + code.slice(start, end) + key[1]
+    return { from: start, to: end, text, start: start + 1, end: end + 1 }
+  }
+  if (key === '@' || key === '=' || key === '#') return { from: start, to: end, text: key }
+
   const from = start && code.lastIndexOf('\n', start - 1) + 1
   const before = code.slice(from, start)
   const indent = before.match(/^[ \t]*/)[0]
@@ -97,19 +103,28 @@ function apply(field, change) {
   if (start != null) field.setSelectionRange(start, end, direction)
 }
 
+export function insertKey(field, key) {
+  const change = edit(field.value, field.selectionStart, field.selectionEnd, key)
+  field.dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: change.text }))
+  apply(field, change)
+}
+
 export function editor(root) {
   const field = root.querySelector('textarea')
   const pre = root.querySelector('pre')
-  const lines = root.querySelector('.numbers')
   function scroll() {
     pre.style.transform = `translate(${-field.scrollLeft}px,${-field.scrollTop}px)`
-    lines.style.transform = `translateY(${-field.scrollTop}px)`
+    pre.style.setProperty('--scroll-x', field.scrollLeft + 'px')
   }
   function paint() {
-    pre.replaceChildren(highlight(field.value))
-    const count = field.value.split('\n').length
-    lines.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n')
-    root.style.setProperty('--lines', count)
+    const lines = field.value.split('\n').map((text, i) => {
+      const line = document.createElement('span')
+      line.dataset.line = i + 1
+      line.append(highlight(text))
+      return line
+    })
+    pre.replaceChildren(...lines)
+    root.style.setProperty('--lines', lines.length)
     scroll()
   }
   field.addEventListener('input', paint)

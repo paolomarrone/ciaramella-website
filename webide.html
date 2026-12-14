@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Playground · Ciaramella</title>
 <link rel="icon" href="assets/images/favicon.ico">
 <link rel="stylesheet" href="css/main.css">
@@ -14,16 +14,17 @@
 <body>
 <header>
   <a class="brand" href="index.html" aria-label="Ciaramella"><img src="assets/images/logo.svg" alt="" width="31" height="36"><span>Ciaramella</span></a>
-  <div class="files-menu">
-    <select id="examples" aria-label="Open example"><option value="">Examples</option></select>
+  <select id="examples" aria-label="Open example"><option value="">Examples</option></select>
+  <div id="utilities">
     <button id="import" title="Open file" aria-label="Open file"><span data-icon="folder"></span><span>Open</span></button>
-    <input type="file" id="file" accept=".crm,.txt" multiple hidden>
     <button id="save" title="Download source" aria-label="Download source"><span data-icon="download"></span><span>Save .crm</span></button>
+    <a class="reference" href="reference.html" target="_blank">Reference <span data-icon="external"></span></a>
+    <button class="theme" aria-label="Switch theme"></button>
   </div>
-  <a class="reference" href="reference.html" target="_blank">Reference <span data-icon="external"></span></a>
-  <button class="theme" aria-label="Switch theme"></button>
+  <input type="file" id="file" accept=".crm,.txt" multiple hidden>
   <button id="configure" aria-label="Compiler settings"><span data-icon="sliders"></span>Compiler</button>
-  <button class="button dark" id="export" aria-label="Export"><span data-icon="code"></span><span>Export</span></button>
+  <button class="button dark" id="export"><span data-icon="code"></span>Export</button>
+  <button id="more" popovertarget="utilities" aria-label="More actions" data-icon="menu"></button>
 </header>
 <main>
   <ciaramella-example studio>
@@ -34,6 +35,19 @@
     </div>
     <div class="split" id="column" slot="column" role="separator" aria-label="Editor width" tabindex="0" aria-orientation="vertical"></div>
     <div class="split" id="row" slot="row" role="separator" aria-label="Editor height" tabindex="0" aria-orientation="horizontal"></div>
+    <nav id="panes" slot="panes" aria-label="Playground">
+      <button value="code"><span data-icon="code"></span>Code</button>
+      <button value="graph"><span data-icon="graph"></span>Graph</button>
+      <button value="plot"><span data-icon="plot"></span>Plot</button>
+      <button id="controls" aria-expanded="false"><span data-icon="sliders"></span>Controls</button>
+    </nav>
+    <div id="keys" slot="keys" role="group" aria-label="Editing shortcuts">
+      <button value="Tab" aria-label="Indent">⇥</button>
+      <button>()</button><button>{}</button>
+      <button>=</button><button>@</button><button>#</button>
+      <button value="undo" aria-label="Undo" data-icon="undo"></button>
+      <button value="done">Done</button>
+    </div>
   </ciaramella-example>
 </main>
 <dialog id="config" aria-labelledby="config-title">

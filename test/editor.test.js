@@ -14,6 +14,12 @@ function press(key, source) {
   return result.slice(0, a) + '[' + result.slice(a, b) + ']' + result.slice(b)
 }
 
+test('touch shortcuts enclose the selection or place the caret inside a pair', () => {
+  assert.equal(press('()', 'f[]'), 'f([])')
+  assert.equal(press('{}', 'f(x) [y = x]'), 'f(x) {[y = x]}')
+  assert.equal(press('@', '[]y = 0'), '@[]y = 0')
+})
+
 test('Tab follows the file indentation and advances to the next stop', () => {
   assert.equal(press('Tab', '[]x'), '    []x')
   assert.equal(press('Tab', '  []x'), '    []x')
