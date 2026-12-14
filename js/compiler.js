@@ -107,7 +107,8 @@ export function graphs(project, { bindings, headers } = {}) {
       const { process } = this.inspect().optimized
       const source = this.compile('js').find(f => f.name === 'processor.js').str
       const inputs = process.inputs.filter(id => process.rates[id] === 'audio').length
-      return { source, inputs, outputs: process.outputs.length }
+      const memoryless = !process.nodes.some(n => n.op === 'DELAY1_EXPR')
+      return { source, inputs, outputs: process.outputs.length, memoryless }
     }
   }
 }

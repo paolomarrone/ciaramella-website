@@ -2,7 +2,7 @@ import { examples } from './catalog.js'
 import './components/graph-view.js'
 import { graphs, diagnostic } from './compiler.js'
 import { loops, play, stop, change } from './audio.js'
-import { measure, titles } from './plot.js'
+import { measure, plotOptions, titles } from './plot.js'
 import { plotView } from './components/plot-view.js'
 import { parameters } from './components/parameters.js'
 import { editor } from './components/code-editor.js'
@@ -286,17 +286,7 @@ class CiaramellaExample extends HTMLElement {
     this.$('.choose').hidden = !inputs || this.project.input !== 'file'
     this.$('.play').disabled = false
     const views = this.$('.views')
-    const plot = this.project.plot
-    const options = inputs ? ['frequency', 'impulse', 'waveform'] : ['waveform']
-    if (this.studio) {
-      if (inputs) options.push('transfer')
-      if (inputs && !['graph', 'code'].includes(plot) && !options.includes(plot)) options.unshift(plot)
-    } else {
-      if (!['frequency', 'impulse', 'code'].includes(plot)) options.length = 0
-      options.unshift(inputs ? plot : 'waveform')
-      options.push('graph', 'code')
-    }
-    const tabs = [...new Set(options)]
+    const tabs = plotOptions(this.program, this.project.plot, this.studio)
     if (!tabs.includes(this.view)) this.view = tabs[0]
     views.replaceChildren()
     this.viewSelect.replaceChildren()

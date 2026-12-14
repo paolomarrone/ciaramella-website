@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { examples, groups } from '../js/catalog.js'
 import { buildCommand, diagnostic, exportSettings, graphs, settings } from '../js/compiler.js'
 import { measure } from '../js/analysis.js'
-import { bounds } from '../js/plot.js'
+import { bounds, plotOptions, titles } from '../js/plot.js'
 import { sources } from '../js/vendor/examples.js'
 
 function check(project) {
@@ -54,6 +54,27 @@ for (const page of ['index', 'learn', 'library', 'reference']) {
     }
   })
 }
+
+test('Input/Output allows controls but requires audio input and no delays', () => {
+  const amp = graphs(examples.amp).processor()
+  assert.equal(titles.transfer, 'Input/Output')
+  assert.ok(plotOptions(amp, 'waveform', true).includes('transfer'))
+  assert.equal(plotOptions(amp, 'transfer', false)[0], 'transfer')
+
+  const generator = graphs({ entry: 'dc', code: 'y = dc(a) { y = a; }', values: { a: 1 } }).processor()
+  assert.deepEqual(plotOptions(generator, 'transfer', true), ['waveform'])
+})
+
+test('delays in subblocks or branches override a requested Input/Output plot', () => {
+  for (const project of [examples.stereo_amp, examples.sample_hold]) {
+    const program = graphs(project).processor()
+    for (const studio of [true, false]) {
+      const plots = plotOptions(program, 'transfer', studio)
+      assert.equal(plots[0], 'frequency')
+      assert.ok(!plots.includes('transfer'))
+    }
+  }
+})
 
 test('plot and parameter changes follow the generated filter', () => {
   const program = graphs(examples.amp).processor()

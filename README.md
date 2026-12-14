@@ -72,7 +72,7 @@ example use `<ciaramella-example example="saw"></ciaramella-example>`.
 | `values` | Initial settings, e.g. `fc=800,q=1` |
 | `ranges` | Knob ranges, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
 | `input` | drums, bass, arp, beat, synth, metal or bounce |
-| `plot` | frequency, impulse, waveform, samples, step, transfer, envelope, graph or code |
+| `plot` | frequency, impulse, waveform, samples, step, transfer (Input/Output for memoryless blocks), envelope, graph or code |
 | `hide` | Space-separated parts to omit, e.g. `audio link` or `plot` |
 
 The component loads its assets relative to the module. To self-host it, copy

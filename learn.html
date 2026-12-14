@@ -89,7 +89,7 @@ low, high = split(x, fc) {
     </article>
     <article id="nonlinear">
       <h2>Nonlinear functions</h2>
-      <p>Drive a signal through <code>tanh</code> to round off its peaks. The transfer curve plots the output against inputs from −1 to +1.</p>
+      <p>Drive a signal through <code>tanh</code> to round off its peaks. Input/Output plots the result for inputs from −1 to +1.</p>
       <ciaramella-example entry="drive" controls="amount" values="amount=2" ranges="amount=0.1:12:0.1" input="bass" plot="transfer">
 y = drive(x, amount) {
     y = tanh(x * amount) / tanh(amount)

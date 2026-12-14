@@ -1,6 +1,19 @@
 export const titles = {
   frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', samples: 'Samples',
-  transfer: 'Transfer', step: 'Step', envelope: 'Envelope', graph: 'Graph', code: 'C code'
+  transfer: 'Input/Output', step: 'Step', envelope: 'Envelope', graph: 'Graph', code: 'C code'
+}
+
+export function plotOptions({ inputs, memoryless }, plot = 'frequency', studio = false) {
+  const plots = inputs ? ['frequency', 'impulse', 'waveform'] : ['waveform']
+  const canPlotIO = inputs && memoryless
+  if (!inputs || (plot === 'transfer' && !canPlotIO)) plot = plots[0]
+  if (studio) {
+    if (canPlotIO) plots.push('transfer')
+    if (plot !== 'graph' && plot !== 'code' && !plots.includes(plot)) plots.unshift(plot)
+    return plots
+  }
+  const extra = ['frequency', 'impulse', 'code'].includes(plot) ? plots : []
+  return [...new Set([plot, ...extra, 'graph', 'code'])]
 }
 
 let worker
