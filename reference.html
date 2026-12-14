@@ -131,6 +131,7 @@ for (const { name, str } of files)
     <article id="execution">
       <h2>Execution model</h2>
       <p>Zampogna computes a static schedule. It can share common expressions within one branch and rate. Expressions that depend only on controls run on changes, outside the audio loop.</p>
+      <p>In the <a href="webide.html#example=rc_lowpass3">Playground graph</a>, open a block or follow a box marked ‹ upstream. Flat expands calls. Prepared separates initialization from processing. In Optimized, select a node to see its schedule position and control dependencies. The CSE checkbox affects the graph only.</p>
       <p>In C, call <code>&lt;block&gt;_init</code> once per instance. C++ initializes on construction. Set the sample rate before the first buffer. Changing it updates coefficients and preserves delay state. Reset initializes live delays on the next buffer.</p>
     </article>
     <article id="plots">

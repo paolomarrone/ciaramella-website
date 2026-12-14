@@ -1,4 +1,5 @@
 import { examples } from './catalog.js'
+import './components/graph-view.js'
 import { graphs } from './compiler.js'
 import { loops, play, stop, change } from './audio.js'
 import { draw, measure, titles } from './plot.js'
@@ -48,6 +49,7 @@ template.innerHTML = `
         <a class="open" title="Open in Playground" aria-label="Open in Playground">${icon('external')}</a>
       </div>
       <div class="display">
+        <ciaramella-graph hidden></ciaramella-graph>
         <svg class="graph" role="img"></svg>
         <pre class="generated" tabindex="0" hidden></pre>
         <div class="legend"></div>
@@ -70,6 +72,7 @@ class CiaramellaExample extends HTMLElement {
     super()
     this.attachShadow({ mode: 'open' }).append(template.content.cloneNode(true))
     this.$ = selector => this.shadowRoot.querySelector(selector)
+    this.diagram = this.$('ciaramella-graph')
     this.setCode = editor(this.$('.editor'))
     this.$('textarea').oninput = e => {
       this.pauseParameters()
@@ -146,7 +149,7 @@ class CiaramellaExample extends HTMLElement {
     stop(this)
     this.original = project
     this.project = { ...defaults, ...project, values: { ...project.values } }
-    this.view = this.project.plot
+    this.view = this.hasAttribute('studio') ? this.view || 'graph' : this.project.plot
     this.series = null
     this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
     this.setCode(this.project.code)
@@ -185,6 +188,10 @@ class CiaramellaExample extends HTMLElement {
 
   async updateValues() {
     this.notify('value')
+    if (this.view === 'graph') {
+      this.diagram.updateValues()
+      return
+    }
     // Keep one measurement in flight and use the latest values for the next one.
     if (this.measuring) {
       this.pending = true
@@ -205,9 +212,11 @@ class CiaramellaExample extends HTMLElement {
     this.version = null
     this.series = null
     this.program = null
+    this.diagram.clear()
     this.$('.play').disabled = true
     try {
-      this.program = graphs(this.project).processor()
+      this.model = graphs(this.project)
+      this.program = this.model.processor()
     } catch (e) {
       this.error(e.message || String(e))
       this.$('.graph').replaceChildren()
@@ -222,14 +231,18 @@ class CiaramellaExample extends HTMLElement {
     const views = this.$('.views')
     const plot = this.project.plot
     const options = inputs ? ['frequency', 'impulse', 'waveform'] : ['waveform']
-    if (this.hasAttribute('studio') && inputs) options.push('transfer')
-    if (!this.hasAttribute('studio') && !['frequency', 'impulse', 'code'].includes(plot)) options.length = 0
-    const tabs = [...new Set([inputs ? plot : 'waveform', ...options, 'code'])]
+    const studio = this.hasAttribute('studio')
+    if (studio && inputs) options.push('transfer')
+    if (!studio && !['frequency', 'impulse', 'code'].includes(plot)) options.length = 0
+    options.unshift(inputs ? plot : 'waveform')
+    if (studio) options.unshift('graph')
+    const tabs = [...new Set([...options, 'graph', 'code'])]
     if (!tabs.includes(this.view)) this.view = tabs[0]
     views.replaceChildren()
     for (const key of tabs) {
       const tab = document.createElement('button')
-      tab.textContent = titles[key]
+      if (key === 'graph') tab.innerHTML = icon('graph', 15)
+      tab.append(titles[key])
       tab.dataset.view = key
       tab.onclick = () => {
         this.view = key
@@ -254,15 +267,18 @@ class CiaramellaExample extends HTMLElement {
     const version = this.version = Symbol()
     this.series = null
     const c = this.view === 'code'
+    const graph = this.view === 'graph'
     for (const tab of this.$('.views').children)
       tab.setAttribute('aria-pressed', tab.dataset.view === this.view)
     this.$('.generated').hidden = !c
-    this.$('.graph').style.display = c ? 'none' : ''
-    this.$('.legend').hidden = c
+    this.diagram.hidden = !graph
+    this.$('.graph').style.display = c || graph ? 'none' : ''
+    this.$('.legend').hidden = c || graph
     try {
       this.error('')
+      if (graph) return this.diagram.show(this.model)
       if (c) {
-        this.$('.generated').textContent = graphs(this.project).compile('C').find(f => f.name.endsWith('.c')).str
+        this.$('.generated').textContent = this.model.compile('C').find(f => f.name.endsWith('.c')).str
         return
       }
       const result = await measure(this.program, this.view, this.project.values)

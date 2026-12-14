@@ -1,6 +1,6 @@
 export const titles = {
   frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', samples: 'Samples',
-  transfer: 'Transfer', step: 'Step', envelope: 'Envelope', code: 'C code'
+  transfer: 'Transfer', step: 'Step', envelope: 'Envelope', graph: 'Graph', code: 'C code'
 }
 
 let worker

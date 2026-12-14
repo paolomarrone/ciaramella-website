@@ -7,7 +7,20 @@ python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open [the site](http://127.0.0.1:8000/) or [the Playground](http://127.0.0.1:8000/webide.html).
-Run `npm test` with Node.js 18 or later to check the examples and plots.
+Run `npm test` with Node.js 18 or later to check the examples, plots and graph layouts.
+
+## Signal graph
+
+Open [Three RC stages](http://127.0.0.1:8000/webide.html#example=rc_lowpass3).
+Click a block to open it in place. Click its title to fold it back up.
+Choose **then** or **else** to inspect a branch. Click a box marked **‹** to trace
+its inputs or an operator to inspect its signals. Drag to pan. Zoom with
+Ctrl + wheel or the zoom buttons.
+
+**Blocks** preserves the call hierarchy. **Flat** expands calls. **Prepared** separates
+initialization from processing. **Optimized** adds the schedule and control
+dependencies. Toggle CSE to compare sharing on the same circuit. This affects
+the graph only.
 
 ## Embed a runnable block
 
@@ -33,11 +46,11 @@ example use `<ciaramella-example example="saw"></ciaramella-example>`.
 | `values` | Initial settings, e.g. `fc=800,q=1` |
 | `ranges` | Slider bounds, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
 | `input` | drums, bass, arp, beat, synth, metal or bounce |
-| `plot` | frequency, impulse, waveform, samples, step, transfer, envelope or code |
+| `plot` | frequency, impulse, waveform, samples, step, transfer, envelope, graph or code |
 | `hide` | Space-separated parts to omit, e.g. `audio link` or `plot` |
 
 The component loads its assets relative to the module. To self-host it, copy
-`js/`, `assets/audio/`, `assets/fonts/` and `css/example.css` together.
+`js/`, `assets/audio/`, `assets/fonts/`, `css/example.css` and `css/diagram.css` together.
 Include the Playground page and styles or set `hide="link"`. Cross-origin
 hosting needs CORS for these files. The compiler uses dynamic JavaScript and
 the preview uses blob URLs for the analysis worker and audio worklet.

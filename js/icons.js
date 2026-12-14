@@ -1,4 +1,8 @@
 const paths = {
+  graph: '<rect x="2" y="9" width="6" height="6" rx="1"/><path d="M8 12h4m4-7h-4v14h4"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/>',
+  expand: '<path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>',
+  fit: '<path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4"/><rect x="7" y="8" width="10" height="8" rx="1.5"/>',
+  back: '<path d="M21 12H3m7-7-7 7 7 7"/>',
   play: '<path fill="currentColor" stroke="none" d="M5 3.8q0-2 2-1l14 8.2q1.6 1 0 2L7 21.2q-2 1-2-1z"/>',
   pause: '<path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z"/>',
   stop: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>',

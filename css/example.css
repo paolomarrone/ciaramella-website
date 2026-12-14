@@ -44,6 +44,7 @@ a:hover,button:hover { color:var(--ink) }
 .head strong svg { color:var(--accent); flex-shrink:0 }
 .filename { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .views { height:100%; overflow:auto; gap:21px; scrollbar-width:thin }
+.views button svg { color:var(--accent) }
 .views button { flex-shrink:0; height:100%; position:relative }
 .views [aria-pressed=true] { color:var(--ink); font-weight:650 }
 .views [aria-pressed=true]::after {
@@ -158,3 +159,6 @@ output { white-space:nowrap; min-width:6ch; text-align:right }
   .transport { grid-row:3 }
   .error { grid-row:2 }
 }
+
+.display:has(ciaramella-graph:not([hidden])) { min-height:340px }
+:host([studio]) .display:has(ciaramella-graph:not([hidden])) { min-height:clamp(380px,49vh,640px) }
