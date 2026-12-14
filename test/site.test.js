@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { examples, groups } from '../js/catalog.js'
-import { graphs } from '../js/compiler.js'
+import { diagnostic, graphs } from '../js/compiler.js'
 import { measure } from '../js/analysis.js'
 import { sources } from '../js/vendor/examples.js'
 
@@ -74,7 +74,38 @@ test('the Playground resolves sibling files from the active tab and exports ever
     files: { 'parts/custom.crm': 'y = twice(x) { y = x * 2; }' }
   }
   const model = graphs(project)
+  assert.deepEqual([...model.includes], ['parts/custom.crm'])
   assert.equal(measure(model.processor(), 'impulse', {})[0][0], 2)
   for (const target of ['C', 'cpp', 'js', 'd', 'MATLAB', 'tibia', 'VST2'])
     assert.ok(model.compile(target).every(f => f.name && f.str.length))
+})
+
+test('local includes preserve the spelling of tab names', () => {
+  const model = graphs({
+    filename: 'src/main.crm', entry: 'main', values: {},
+    code: 'include "../lib/./più #1.crm"\ny = main(x) { y = twice(x); }',
+    files: { 'lib/più #1.crm': 'y = twice(x) { y = x + x; }' }
+  })
+  assert.deepEqual([...model.includes], ['lib/più #1.crm'])
+})
+
+test('diagnostics point to the source file that failed to parse', () => {
+  const project = {
+    filename: 'main.crm', entry: 'main', values: {},
+    code: 'include "gain.crm"\ny = main(x) { y = gain(x); }',
+    files: { 'gain.crm': 'y = gain(x) {\n y == x\n}' }
+  }
+  assert.throws(() => graphs(project), e => {
+    assert.deepEqual(diagnostic(e), {
+      message: 'Unexpected "=="', location: { file: 'gain.crm', line: 2 }
+    })
+    return true
+  })
+})
+
+test('missing names omit the compiler scope dump and do not invent a line', () => {
+  assert.throws(() => graphs({ code: 'y = main(x) { y = z; }', entry: 'main', values: {} }), e => {
+    assert.deepEqual(diagnostic(e), { message: 'ID not found: z' })
+    return true
+  })
 })

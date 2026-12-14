@@ -1,6 +1,6 @@
 import { examples } from './catalog.js'
 import './components/graph-view.js'
-import { graphs } from './compiler.js'
+import { graphs, diagnostic } from './compiler.js'
 import { loops, play, stop, change } from './audio.js'
 import { draw, measure, titles } from './plot.js'
 import { parameters } from './components/parameters.js'
@@ -98,6 +98,7 @@ class CiaramellaExample extends HTMLElement {
       this.pauseParameters()
       this.project.code = e.target.value
       stop(this)
+      this.version = this.program = null
       this.$('.play').disabled = true
       this.notify('code')
       clearTimeout(this.timer)
@@ -170,7 +171,12 @@ class CiaramellaExample extends HTMLElement {
     this.original = project
     this.project = { ...defaults, ...project, values: { ...project.values } }
     this.view = this.project.view || this.project.plot
-    this.series = null
+    this.series = this.model = null
+    this.diagram.clear()
+    this.$('.graph').replaceChildren()
+    this.$('.legend').replaceChildren()
+    this.$('.views').replaceChildren()
+    this.$('.generated').textContent = ''
     this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
     this.setCode(this.project.code)
     this.$('.input').value = this.project.input || 'drums'
@@ -189,9 +195,32 @@ class CiaramellaExample extends HTMLElement {
     this.dispatchEvent(new Event('playchange', { bubbles: true }))
   }
 
-  error(message) {
-    this.$('.error').hidden = !message
-    this.$('.error').textContent = message
+  error(message, location) {
+    const box = this.$('.error')
+    box.hidden = !message
+    box.textContent = message
+    const here = location?.file === (this.project?.filename || 'main.crm')
+    this.$('.numbers').style.setProperty('--error-line', here ? location.line - 1 : null)
+    if (!location) return
+    const { file, line } = location
+    if (here || Object.hasOwn(this.project.files || {}, file)) {
+      const link = document.createElement('button')
+      link.textContent = file + ':' + line
+      link.onclick = () => {
+        if (here) this.goToLine(line)
+        else this.dispatchEvent(new CustomEvent('openline', { detail: location }))
+      }
+      box.prepend(link, ' ')
+    } else box.prepend(file + ':' + line + ' ')
+  }
+
+  goToLine(line) {
+    const field = this.$('textarea')
+    const lines = field.value.split('\n')
+    const start = lines.slice(0, line - 1).reduce((n, s) => n + s.length + 1, 0)
+    field.focus()
+    field.setSelectionRange(start, start + (lines[line - 1]?.length || 0))
+    field.scrollTop = (line - 1) * parseFloat(getComputedStyle(field).lineHeight) - field.clientHeight / 2
   }
 
   link() {
@@ -208,8 +237,8 @@ class CiaramellaExample extends HTMLElement {
 
   async updateValues() {
     this.notify('value')
-    if (this.studio || this.view === 'graph') this.diagram.updateValues()
-    if (this.view === 'graph') return
+    if (!this.program) return
+    if (this.view === 'graph') return this.diagram.updateValues()
     // Keep one measurement in flight and use the latest values for the next one.
     if (this.measuring) {
       this.pending = true
@@ -228,22 +257,15 @@ class CiaramellaExample extends HTMLElement {
   refresh() {
     this.error('')
     this.version = null
-    this.series = null
     this.program = null
-    this.diagram.clear()
     this.$('.play').disabled = true
     try {
-      this.model = graphs(this.project)
-      this.program = this.model.processor()
-      if (this.studio) {
-        this.diagram.hidden = false
-        this.diagram.show(this.model)
-      }
+      const model = graphs(this.project)
+      this.program = model.processor()
+      this.model = model
     } catch (e) {
-      this.error(e.message || String(e))
-      this.$('.graph').replaceChildren()
-      this.$('.legend').replaceChildren()
-      this.$('.generated').textContent = ''
+      const { message, location } = diagnostic(e)
+      this.error(message + (this.model ? ' · Last valid preview' : ''), location)
       return
     }
     const { inputs, outputs } = this.program
@@ -270,6 +292,7 @@ class CiaramellaExample extends HTMLElement {
       tab.append(titles[key])
       tab.dataset.view = key
       tab.onclick = () => {
+        if (!this.program) return
         this.foldPlot?.(false)
         this.view = key
         this.preview()
@@ -297,12 +320,13 @@ class CiaramellaExample extends HTMLElement {
     for (const tab of this.$('.views').children)
       tab.setAttribute('aria-pressed', tab.dataset.view === this.view)
     this.$('.generated').hidden = !c
-    if (!this.studio) this.diagram.hidden = !graph
+    this.diagram.hidden = !this.studio && !graph
     this.$('.graph').style.display = c || graph ? 'none' : ''
     this.$('.legend').hidden = c || graph
     try {
       this.error('')
-      if (graph) return this.diagram.show(this.model)
+      if (this.studio || graph) this.diagram.show(this.model)
+      if (graph) return
       if (c) {
         this.$('.generated').textContent = this.model.compile('C').find(f => f.name.endsWith('.c')).str
         return
@@ -316,7 +340,7 @@ class CiaramellaExample extends HTMLElement {
       this.series = result.series
       this.draw()
     } catch (e) {
-      this.error(e.message || String(e))
+      if (version === this.version) this.error(e.message || String(e))
     }
   }
 

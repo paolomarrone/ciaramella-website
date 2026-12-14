@@ -67,7 +67,14 @@ class CiaramellaGraph extends HTMLElement {
     const $ = this.$ = selector => this.shadowRoot.querySelector(selector)
     this.sheet = $('.sheet')
     this.drawing = $('.sheet g')
-    this.resize = new ResizeObserver(() => this.fit(true))
+    // Fractional grid changes can trigger a resize without changing the viewport.
+    let width, height
+    this.resize = new ResizeObserver(() => {
+      if (width === this.sheet.clientWidth && height === this.sheet.clientHeight) return
+      width = this.sheet.clientWidth
+      height = this.sheet.clientHeight
+      this.fit(true)
+    })
     this.stage = $('.stage')
     this.phase = $('.phase')
     this.cse = $('input')
@@ -163,6 +170,12 @@ class CiaramellaGraph extends HTMLElement {
 
   show(model) {
     if (model === this.model) return this.updateValues()
+    // Preserve open calls and zoom when only comments or whitespace changed.
+    if (this.model && this.model.values === model.values &&
+        JSON.stringify(this.model.definitions) === JSON.stringify(model.definitions)) {
+      this.model = model
+      return this.updateValues()
+    }
     this.model = model
     this.$('.panel').hidden = false
     this.reset()

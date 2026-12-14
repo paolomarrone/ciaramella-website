@@ -150,8 +150,12 @@ function add(project) {
     const index = tabs.indexOf(tab)
     button.remove()
     tabs.splice(index, 1)
-    if (!tabs.length) newFile()
-    else activate(current === tab ? tabs[Math.min(index, tabs.length - 1)] : current)
+    if (!tabs.length) return newFile()
+    if (current === tab) return activate(tabs[Math.min(index, tabs.length - 1)])
+    const path = tab.project.filename
+    delete demo.project.files[path]
+    if (!demo.program || demo.model.includes.has(path)) return activate(current)
+    clearExport()
   }
   button.append(label, edit, close)
   $('#tabs').append(button)
@@ -182,6 +186,12 @@ function apply() {
 
 demo.addEventListener('projectchange', saveProject)
 $('#configure').onclick = configure
+demo.addEventListener('openline', ({ detail }) => {
+  const tab = tabs.find(t => t.project.filename === detail.file)
+  if (!tab) return
+  activate(tab)
+  demo.goToLine(detail.line)
+})
 settings.onsubmit = e => {
   e.preventDefault()
   try { apply() } catch (error) { $('.notice').textContent = error.message }
@@ -233,9 +243,10 @@ function splitter(id, initial) {
     if (e.button !== 0) return
     handle.setPointerCapture(e.pointerId)
     const box = demo.getBoundingClientRect()
-    const height = demo.shadowRoot.querySelector('ciaramella-graph').getBoundingClientRect().height
+    const error = demo.shadowRoot.querySelector('.error').offsetHeight
+    const height = demo.shadowRoot.querySelector('ciaramella-graph').offsetHeight - error
     handle.onpointermove = event => {
-      const t = vertical ? (event.clientX - box.x) / box.width : (event.clientY - box.y) / height
+      const t = vertical ? (event.clientX - box.x) / box.width : (event.clientY - box.y - error) / height
       set(t * 100)
     }
     handle.onlostpointercapture = () => { handle.onpointermove = null }

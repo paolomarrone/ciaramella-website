@@ -9,6 +9,11 @@ python3 -m http.server 8000 --bind 127.0.0.1
 Open [the site](http://127.0.0.1:8000/) or [the Playground](http://127.0.0.1:8000/webide.html).
 Run `npm test` with Node.js 18 or later to check the examples, plots and graph layouts.
 
+## Playground
+
+Click an error location to jump to the line, including in another open file.
+While the code is invalid, the last successful preview stays visible.
+
 ## Keyboard
 
 Tab and Shift+Tab indent and outdent the current line or selection.
