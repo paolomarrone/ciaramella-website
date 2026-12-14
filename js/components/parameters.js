@@ -1,38 +1,44 @@
 import { icon } from '../icons.js'
 
 const traversal = 4000 // ms from one end to the other
+const sweep = 270 // degrees
 
-function dial(range, pause) {
-  const knob = document.createElement('span')
-  knob.className = 'dial'
-  knob.title = 'Drag up or right to increase · Shift for fine adjustment'
-  knob.append(range)
-  range.onpointerdown = event => {
-    if (!event.isPrimary || event.button !== 0) return
-    event.preventDefault()
+export function bindDial(knob, range, pause) {
+  const min = +range.min, max = +range.max
+  let drag
+  knob.onpointerdown = e => {
+    if (e.button !== 0 || drag) return
+    e.preventDefault()
     pause()
     range.focus({ preventScroll: true })
-    range.setPointerCapture(event.pointerId)
-    const span = range.max - range.min
-    let value = range.valueAsNumber
-    let start = event.clientX - event.clientY
-    range.onpointermove = e => {
-      const position = e.clientX - e.clientY
-      value += (position - start) * span / (e.shiftKey ? 1600 : 160)
-      value = Math.max(+range.min, Math.min(+range.max, value))
-      start = position
-      range.valueAsNumber = value
+    knob.setPointerCapture(e.pointerId)
+
+    // As in audioWidgets.js, the drag distance spans the dial's arc length.
+    const travel = knob.getBoundingClientRect().height * Math.PI * sweep / 360
+    drag = {
+      start: e, y: e.clientY, value: range.valueAsNumber,
+      perPixel: (max - min) / travel, tap: max - min === +range.step
+    }
+  }
+  knob.onpointermove = e => {
+    if (e.pointerId !== drag?.start.pointerId) return
+    const { start, y, perPixel } = drag
+    if (drag.tap && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) >= 3) drag.tap = false
+    if (e.clientY === y) return
+    const delta = (y - e.clientY) * perPixel * (e.shiftKey ? 0.1 : 1)
+    drag.y = e.clientY
+    drag.value = Math.max(min, Math.min(max, drag.value + delta))
+    range.valueAsNumber = drag.value
+    range.oninput()
+  }
+  knob.onpointerup = knob.onpointercancel = knob.onlostpointercapture = e => {
+    if (e.pointerId !== drag?.start.pointerId) return
+    if (drag.tap && e.type === 'pointerup') {
+      range.valueAsNumber = range.valueAsNumber === min ? max : min
       range.oninput()
     }
-    range.onpointerup = e => {
-      if (span === +range.step && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 3) {
-        range.value = range.value === range.min ? range.max : range.min
-        range.oninput()
-      }
-    }
-    range.onlostpointercapture = () => { range.onpointermove = range.onpointerup = null }
+    drag = null
   }
-  return knob
 }
 
 export function parameters(root, { values, ranges }, send, refresh) {
@@ -67,7 +73,11 @@ export function parameters(root, { values, ranges }, send, refresh) {
     Object.assign(range, { type: 'range', min, max, step, value })
     range.setAttribute('aria-label', key)
     out.setAttribute('aria-live', 'off')
-    const knob = dial(range, pause)
+    const knob = document.createElement('span')
+    knob.className = 'dial'
+    knob.title = 'Drag up or down · Shift for fine adjustment'
+    knob.append(range)
+    bindDial(knob, range, pause)
 
     // Keep a continuous position even for switches and other coarse steps.
     let position = value
@@ -80,7 +90,7 @@ export function parameters(root, { values, ranges }, send, refresh) {
       out.value = current + (unit ? ' ' + unit : '')
       out.title = out.value
       range.setAttribute('aria-valuetext', out.value)
-      knob.style.setProperty('--angle', 270 * (current - min) / (max - min || 1) + 'deg')
+      knob.style.setProperty('--angle', sweep * (current - min) / (max - min || 1) + 'deg')
     }
 
     function update() {

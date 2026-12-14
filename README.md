@@ -22,7 +22,7 @@ and optimizations. **Export** keeps bindings and headers separate for each targe
 Use **Copy command** to build with the same options and current knob values.
 Run it from the project root, or from Zampogna’s `examples/` for a built-in example.
 
-Drag a knob up or right to increase its value. Hold Shift for finer steps.
+Drag a knob up to increase its value or down to decrease it. Hold Shift for fine adjustment.
 Use the play button beside a knob to sweep its range.
 
 Zoom a plot with Ctrl + wheel or the zoom buttons. Drag to pan.
