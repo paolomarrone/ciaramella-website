@@ -10,7 +10,6 @@
 .wave { width:100%; overflow:visible; color:var(--orange) }
 .demo-title { display:flex; align-items:baseline; gap:18px; margin-bottom:16px }
 .demo-title h2 { font-size:24px; font-weight:650 }
-.demo-title p { font-size:15px; color:var(--secondary) }
 .demo-title a { display:inline-flex; align-items:center; gap:6px; margin-left:auto; font-size:14px; font-weight:570 }
 .demo-title a span { color:var(--orange) }
 .traits { margin-top:60px; padding-top:38px; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(4,1fr); gap:34px }
@@ -22,7 +21,6 @@
   .actions .button { gap:8px; padding:0 12px }
   .traits { grid-template-columns:1fr 1fr; gap:24px }
   .demo-title { flex-wrap:wrap; gap:7px }
-  .demo-title p { order:1; width:100% }
 }
 @media(max-width:710px) {
   .hero { display:flex; flex-direction:column; padding:36px 0 28px; align-items:start; gap:15px }

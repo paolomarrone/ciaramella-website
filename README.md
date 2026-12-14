@@ -17,6 +17,9 @@ Each file keeps its own undo history until you close it or reload.
 Click an error location to jump to the line, including in another open file.
 While the code is invalid, the last successful preview stays visible.
 
+Drag a knob up or right to increase its value. Hold Shift for finer steps.
+Use the play button beside a knob to sweep its range.
+
 ## Keyboard
 
 Tab and Shift+Tab indent and outdent the current line or selection.
@@ -59,7 +62,7 @@ example use `<ciaramella-example example="saw"></ciaramella-example>`.
 | `entry` | Block to run |
 | `controls` | Comma-separated control names |
 | `values` | Initial settings, e.g. `fc=800,q=1` |
-| `ranges` | Slider bounds, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
+| `ranges` | Knob ranges, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
 | `input` | drums, bass, arp, beat, synth, metal or bounce |
 | `plot` | frequency, impulse, waveform, samples, step, transfer, envelope, graph or code |
 | `hide` | Space-separated parts to omit, e.g. `audio link` or `plot` |
@@ -70,8 +73,7 @@ Include the Playground page and styles or set `hide="link"`. Cross-origin
 hosting needs CORS for these files. The compiler uses dynamic JavaScript and
 the preview uses blob URLs for the analysis worker and audio worklet.
 
-The play button beside a slider sweeps its range in both directions.
-Several sliders can run together, even with audio off. Drag a slider to take over.
+Several knobs can run together, even with audio off. Drag a knob to take over.
 
 Only one example plays at a time. Editing stops playback. Plots run at
 48 kHz on a test signal, independently of the audio loop.
@@ -86,5 +88,5 @@ npm test
 Use a clean checkout. On a release tag, sync copies its browser bundle.
 For development, run `npm ci` in Zampogna first. Sync builds the compiler
 in memory and writes only to this site's `js/vendor/`. The snapshot includes
-the example sources and the commit ID. Slider ranges and listening presets
+the example sources and the commit ID. Knob ranges and listening presets
 live in [js/catalog.js](js/catalog.js).

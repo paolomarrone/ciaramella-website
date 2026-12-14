@@ -10,7 +10,6 @@ const paths = {
   play: '<path fill="currentColor" stroke="none" d="M5 3.8q0-2 2-1l14 8.2q1.6 1 0 2L7 21.2q-2 1-2-1z"/>',
   pause: '<path fill="currentColor" stroke="none" d="M5 3h5v18H5zm9 0h5v18h-5z"/>',
   stop: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>',
-  reset: '<path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.2 7"/>',
   external: '<path d="M5 19 19 5M6 5h13v13"/>',
   arrow: '<path d="M3 12h17M13 5l7 7-7 7"/>',
   copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/>',

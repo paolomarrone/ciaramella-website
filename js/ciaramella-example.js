@@ -36,7 +36,6 @@ template.innerHTML = `
     <div class="source">
       <div class="head">
         <slot name="files"><strong>${icon('code')}<span class="filename"></span></strong></slot>
-        <button class="reset" title="Reset code and controls">${icon('reset', 15)} <span>Reset</span></button>
       </div>
       <div class="editor">
         <div class="numbers" aria-hidden="true"></div>
@@ -104,10 +103,6 @@ class CiaramellaExample extends HTMLElement {
       clearTimeout(this.timer)
       this.timer = setTimeout(() => this.refresh(), 260)
     }
-    this.$('.reset').onclick = () => {
-      this.load(this.original)
-      this.notify()
-    }
     this.$('.play').onclick = () => {
       if (this.isPlaying) stop(this)
       else play(this, this.program, this.project.input, this.$('.upload').files[0]).catch(e => this.error(e.message || String(e)))
@@ -168,7 +163,6 @@ class CiaramellaExample extends HTMLElement {
     this.pending = false
     this.pauseParameters?.()
     stop(this)
-    this.original = project
     this.project = { ...defaults, ...project, values: { ...project.values } }
     this.view = this.project.view || this.project.plot
     this.series = this.model = null
@@ -230,7 +224,7 @@ class CiaramellaExample extends HTMLElement {
     this.$('.open').href = url.href
   }
 
-  notify(detail = 'reset') {
+  notify(detail) {
     this.link()
     this.dispatchEvent(new CustomEvent('projectchange', { bubbles: true, detail }))
   }

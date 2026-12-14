@@ -1,5 +1,5 @@
 import { examples, fillExamples } from './catalog.js'
-import { checkpoint, move, position, trackEdits } from './editor-history.js'
+import { move, position, trackEdits } from './editor-history.js'
 import { graphs } from './compiler.js'
 import { icon } from './icons.js'
 import { titles } from './plot.js'
@@ -27,7 +27,7 @@ function saveSession() {
   clearTimeout(timer)
   if (!current) return
   remember()
-  const files = tabs.map(({ project, original, pos, view }) => ({ project, original, pos, view }))
+  const files = tabs.map(({ project, link, pos, view }) => ({ project, link, pos, view }))
   try {
     const data = JSON.stringify({ files, active: tabs.indexOf(current) })
     // Closing an idle window should not overwrite edits made in another one.
@@ -104,15 +104,13 @@ function activate(tab) {
   const files = Object.fromEntries(tabs.map(t => [t.project.filename, t.project.code]))
   demo.load({ ...tab.project, view: tab.view, files })
   move(field, tab.pos)
-  demo.original = { ...tab.original, files }
   scheduleSave()
   clearExport()
   requestAnimationFrame(() => tab.button.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
 }
 
-function saveProject(event) {
+function saveProject() {
   const { files, view, ...project } = demo.project
-  if (event?.detail === 'reset' && current.project.code !== project.code) checkpoint(current, current.pos)
   current.project = { ...project, values: { ...project.values } }
   scheduleSave()
   clearExport()
@@ -156,7 +154,6 @@ function rename(tab) {
     }
     finish()
     if (name === file) return
-    tab.original = { ...tab.original, filename: name }
     tab.project.filename = name
     setName(tab)
     activate(tab)
@@ -187,7 +184,7 @@ function add(project, saved) {
   const close = document.createElement('button')
   close.innerHTML = icon('close', 15)
   const tab = { project: { ...project, filename }, button, label, close, edit }
-  tab.original = saved?.original || tab.project
+  tab.link = saved?.link
   tab.view = saved?.view
   tab.pos = saved?.pos
   tab.undo = []
@@ -349,7 +346,7 @@ function restoreSession() {
     session = JSON.parse(lastSaved)
   } catch { return }
   if (!Array.isArray(session?.files) || !Number.isInteger(session.active) || !session.files[session.active]) return
-  if (!session.files.every(file => validProject(file?.project) && validProject(file.original))) return
+  if (!session.files.every(file => validProject(file?.project))) return
   for (const file of session.files) add(file.project, file)
   return tabs[session.active]
 }
@@ -368,10 +365,12 @@ function linkedProject() {
 const restored = restoreSession()
 const linked = linkedProject()
 if (linked) {
-  const match = tabs.find(t => t.original.entry === linked.entry && t.original.code === linked.code &&
-    JSON.stringify(t.original.values) === JSON.stringify(linked.values))
+  const match = tabs.find(t => t.link === location.hash) || tabs.find(({ project }) =>
+    project.entry === linked.entry && project.code === linked.code &&
+    JSON.stringify(project.values) === JSON.stringify(linked.values))
   if (match) activate(match)
   else add(linked)
+  current.link = location.hash
 } else if (restored) activate(restored)
 else {
   add({

@@ -18,7 +18,7 @@ export function move(field, pos) {
   else window.addEventListener('load', scroll, { once: true })
 }
 
-export function checkpoint(tab, pos) {
+function checkpoint(tab, pos) {
   tab.undo.push({ code: tab.project.code, pos })
   if (tab.undo.length > 100) tab.undo.shift()
   tab.redo.length = 0
