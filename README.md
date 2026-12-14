@@ -20,6 +20,9 @@ While the code is invalid, the last successful preview stays visible.
 Drag a knob up or right to increase its value. Hold Shift for finer steps.
 Use the play button beside a knob to sweep its range.
 
+Zoom a plot with Ctrl + wheel or the zoom buttons. Drag to pan.
+Double-click to resume automatic scaling.
+
 ## Keyboard
 
 Tab and Shift+Tab indent and outdent the current line or selection.

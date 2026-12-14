@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { examples, groups } from '../js/catalog.js'
 import { diagnostic, graphs } from '../js/compiler.js'
 import { measure } from '../js/analysis.js'
+import { bounds } from '../js/plot.js'
 import { sources } from '../js/vendor/examples.js'
 
 function check(project) {
@@ -108,4 +109,24 @@ test('missing names omit the compiler scope dump and do not invent a line', () =
     assert.deepEqual(diagnostic(e), { message: 'ID not found: z' })
     return true
   })
+})
+
+test('plot bounds follow the response without rounding to 6 dB or powers of two', () => {
+  const low = db => bounds('frequency', [[0, db]])[2]
+  assert.ok(Math.abs(low(-18.01) - low(-17.99)) < 0.03)
+  const impulse = new Float32Array(512)
+  impulse[0] = 1
+  impulse[72] = 0.1
+  assert.equal(bounds('impulse', [impulse])[1], 72)
+  impulse[73] = 0.1
+  assert.equal(bounds('impulse', [impulse])[1], 73)
+  assert.deepEqual(bounds('impulse', [impulse.fill(0)]), [0, 32, 0, 1])
+})
+
+test('auto scale keeps even a silent frequency response visible', () => {
+  for (const peak of [-140, -90, -60, 0, 12]) {
+    const [, , low, high] = bounds('frequency', [[-140, peak]])
+    assert.ok(low <= peak && peak <= high)
+    assert.ok(high - low <= 72)
+  }
 })

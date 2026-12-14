@@ -32,99 +32,118 @@ export function measure(program, view, values) {
   })
 }
 
-const axes = {
-  frequency: [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000],
-  impulse: [0, 4, 8, 12, 16, 20, 24, 28, 32],
-  transfer: [-1, -0.5, 0, 0.5, 1],
-  samples: [0, 5, 10, 15, 20, 25, 30],
-  waveform: [0, 2, 4, 6, 8, 10],
-  envelope: [0, 200, 400, 600, 800, 1000],
-  step: [0, 50, 100, 150, 200, 250]
+const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
+
+// Horizontal coordinates are sample indices, or bin indices for frequency.
+export function bounds(view, series) {
+  const end = series[0].length - 1
+  const max = Math.max(...series.map(s => Math.max(...s)))
+  const min = Math.min(0, ...series.map(s => Math.min(...s)))
+  if (view === 'frequency') {
+    // Keep quiet signals and the measurement floor inside the 72 dB window.
+    const high = max < 0.01 ? Math.min(0, max + 60) : max * 1.05
+    const low = Math.max(high - 72, Math.min(-12, min * 1.05))
+    return [0, end, low, high]
+  }
+  const peak = Math.max(max, -min) || 1
+  let last = end
+  if (view === 'impulse') {
+    while (last > 32 && series.every(s => Math.abs(s[last]) < peak * 0.02)) --last
+  }
+  const high = view === 'waveform' ? Math.max(1, peak) : peak
+  const low = view === 'waveform' ? -high : min
+  return [0, last, low, high]
 }
 
 function label(n) {
-  return Math.abs(n) > 0 && Math.abs(n) < 0.001 ? n.toExponential(0) : +n.toPrecision(3)
+  return Math.abs(n) > 0 && Math.abs(n) < 0.001 ? n.toExponential(1) : +n.toPrecision(4)
 }
 
-export function draw(svg, view, series) {
+function ticks(start, end, count, minStep = 0) {
+  const step = Math.max(minStep, (end - start) / Math.max(1, count))
+  const base = 10 ** Math.floor(Math.log10(step))
+  const interval = base * [1, 2, 5, 10].find(n => n * base >= step)
+  const values = []
+  const first = Math.ceil(start / interval)
+  for (let i = 0; i <= count + 1; ++i) {
+    const value = (first + i) * interval
+    if (value > end) break
+    values.push(value)
+  }
+  return values
+}
+
+function axis(view, n) {
   const db = view === 'frequency'
-  const ticks = axes[view]
-  const w = Math.max(230, svg.clientWidth)
-  const h = Math.max(120, svg.clientHeight)
-  const end = w - 24
-  const bottom = h - 26
-  const top = 11
-  let size = series[0].length
-  if (view === 'impulse') {
-    size = 33
-    const peak = Math.max(...series.flatMap(s => Array.from(s, Math.abs)))
-    while (size < 512 && series.some(s => s.slice(size).some(v => Math.abs(v) > peak * 0.02)))
-      size = Math.min(512, 2 * size - 1)
+  const samples = view === 'impulse' || view === 'samples'
+  const start = view === 'transfer' ? -1 : 0
+  const end = { transfer: 1, step: 250, envelope: 1000, waveform: n / 48 }[view] ?? n
+  return {
+    unit: db ? ' Hz' : samples || view === 'transfer' ? '' : ' ms',
+    minStep: samples ? 1 : 0,
+    value: i => db ? 20 * 1000 ** (i / n) : start + (end - start) * i / n,
+    index: x => db ? n * Math.log10(x / 20) / 3 : n * (x - start) / (end - start)
+  }
+}
+
+export function draw(svg, view, series, [first, last, low, high]) {
+  const db = view === 'frequency'
+  const n = series[0].length - 1
+  const scale = axis(view, n)
+  const left = 49, top = 11
+  const width = svg.clientWidth - left - 25
+  const height = svg.clientHeight - top - 26
+  if (width <= 0 || height <= 0) return
+  const x = i => (i - first) * width / (last - first)
+  const y = v => (high - v) * height / (high - low)
+  let html = `<g transform="translate(${left},${top})">`
+  const rows = ticks(low, high, height / 26)
+  for (const v of rows) {
+    html += `<path class="grid" d="M0 ${y(v)}H${width}"/>`
+    html += `<text x="-8" y="${y(v) + 4}" text-anchor="end">${label(v)}${db && v === rows.at(-1) ? ' dB' : ''}</text>`
   }
 
-  const max = Math.max(...series.map(s => Math.max(...s)))
-  const min = Math.min(...series.map(s => Math.min(...s)))
-  let high = db ? Math.max(0, Math.ceil((max - 0.01) / 6) * 6) : Math.max(0, max)
-  let low = db ? Math.min(-12, Math.floor(min / 6) * 6) : Math.min(0, min)
-  if (db) low = Math.max(high - 60, low)
-  else {
-    const scale = Math.max(high, -low) || 1
-    high = Math.max(scale, view === 'waveform' ? 1 : 0)
-    if (low < 0 || view === 'waveform') low = -high
+  const from = scale.value(first), to = scale.value(last)
+  const cols = db && to / from >= 10
+    ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(v => v >= from && v <= to)
+    : ticks(from, to, width / 48, scale.minStep)
+  let previous = -Infinity
+  const right = x(scale.index(cols.at(-1)))
+  for (const v of cols) {
+    const pos = x(scale.index(v))
+    html += `<path class="grid" d="M${pos} 0V${height}"/>`
+    if (pos !== right && (pos - previous < 34 || right - pos < 46)) continue
+    const name = db && v >= 1000 ? label(v / 1000) + 'k' : label(v)
+    html += `<text x="${pos}" y="${height + 20}" text-anchor="middle">${name}${pos === right ? scale.unit : ''}</text>`
+    previous = pos
   }
-  const left = db ? 49 : 46
-  const x = t => left + (end - left) * t
-  const y = v => top + (bottom - top) * (high - Math.max(low, Math.min(v, high))) / (high - low)
-  let html = ''
-  const rows = db ? Math.min(5, Math.max(2, Math.round((high - low) / 6))) : 4
-  for (let i = 0; i <= rows; ++i) {
-    const value = high - i * (high - low) / rows
-    html += `<path class="grid" d="M${left} ${y(value)}H${end}"/><text x="${left-9}" y="${y(value)+4}" text-anchor="end">${label(value)}${db && !i ? ' dB' : ''}</text>`
-  }
-  let last = -Infinity
-  for (const tick of ticks) {
-    const t = db ? Math.log10(tick / 20) / 3 : (tick - ticks[0]) / (ticks.at(-1) - ticks[0])
-    html += `<path class="grid" d="M${x(t)} ${top}V${bottom}"/>`
-    if (x(t) - last < 33 || (t < 1 && end - x(t) < 42)) continue
-    last = x(t)
-    let name = db && tick >= 1000 ? tick / 1000 + 'k' : tick
-    if (view === 'impulse') name = Math.round(t * (size - 1))
-    if (t === 1 && ['envelope','step','waveform'].includes(view)) name += ' ms'
-    if (t === 1 && db) name += ' Hz'
-    html += `<text x="${x(t)}" y="${h - 5}" text-anchor="middle">${name}</text>`
-  }
+
+  html += `<svg y="-2" width="${width}" height="${height + 4}" viewBox="0 -2 ${width} ${height + 4}" overflow="hidden">`
   series.forEach((s, channel) => {
     let path = ''
-    for (let i = 0; i < size; i++)
-      path += (i ? 'L' : 'M') + x(i / (size - 1)).toFixed(2) + ',' + y(s[i]).toFixed(2)
+    for (let i = Math.floor(first); i <= Math.ceil(last); i++)
+      path += (path ? 'L' : 'M') + x(i).toFixed(2) + ',' + y(s[i]).toFixed(2)
     const color = ['var(--accent)', 'var(--second)', 'var(--third)'][channel % 3]
     if (series.length === 1 && db)
-      html += `<path fill="${color}" opacity=".07" d="${path} L${end},${bottom} H${left}Z"/>`
+      html += `<path fill="${color}" opacity=".07" d="${path} V${height} H${x(Math.floor(first))}Z"/>`
     html += `<path class="trace" stroke="${color}" d="${path}"/>`
   })
-  svg.innerHTML = html + '<g class="cursor" visibility="hidden"></g>'
-  const cursor = svg.lastElementChild
+  svg.innerHTML = html + '</svg><g class="cursor"></g></g>'
+  const cursor = svg.querySelector('.cursor')
   function inspect(t) {
-    const index = Math.round(t * (size - 1))
-    const pos = x(index / (size - 1))
-    t = index / (size - 1)
-    const value = db ? Math.round(20 * 1000 ** t) + ' Hz'
-      : view === 'samples' || view === 'impulse' ? 'n = ' + index
-      : view === 'transfer' ? 'x = ' + label(t * 2 - 1)
-      : label(t * ticks.at(-1)) + ' ms'
-    const side = pos > w * 0.53 ? -1 : 1
+    if (t == null) return cursor.replaceChildren()
+    const index = clamp(Math.round(first + (last - first) * t), Math.ceil(first), Math.floor(last))
+    const pos = x(index)
+    const prefix = view === 'samples' || view === 'impulse' ? 'n = ' : view === 'transfer' ? 'x = ' : ''
+    const value = prefix + label(scale.value(index)) + scale.unit
     const names = [value, ...series.map((s, i) => {
       const prefix = series.length > 1 ? i + 1 + ' · ' : ''
       return prefix + label(s[index]) + (db ? ' dB' : '')
     })]
-    const tx = pos + 9 * side
-    const anchor = side === 1 ? 'start' : 'end'
-    cursor.innerHTML = `<path stroke="var(--muted)" d="M${pos} ${top}V${bottom}"/>` +
-      names.map((s, i) => `<text x="${tx}" y="${top + 12 + i * 16}" text-anchor="${anchor}">${s}</text>`).join('')
-    cursor.setAttribute('visibility', 'visible')
+    const right = pos < width / 2
+    const tx = pos + (right ? 9 : -9)
+    cursor.innerHTML = `<path stroke="var(--muted)" d="M${pos} 0V${height}"/>` +
+      names.map((s, i) => `<text x="${tx}" y="${12 + i * 16}" text-anchor="${right ? 'start' : 'end'}">${s}</text>`).join('')
   }
-  svg.onpointermove = e => inspect(Math.max(0, Math.min(1, (e.clientX - svg.getBoundingClientRect().left - left) / (end - left))))
-  svg.onpointerleave = () => cursor.setAttribute('visibility', 'hidden')
-
-  svg.setAttribute('aria-label', titles[view] + ' at 48 kHz, ' + series.length + ' outputs. Peak ' + label(max) + (db ? ' dB' : ''))
+  return { left, top, width, height, inspect }
 }

@@ -2,7 +2,8 @@ import { examples } from './catalog.js'
 import './components/graph-view.js'
 import { graphs, diagnostic } from './compiler.js'
 import { loops, play, stop, change } from './audio.js'
-import { draw, measure, titles } from './plot.js'
+import { measure, titles } from './plot.js'
+import { plotView } from './components/plot-view.js'
 import { parameters } from './components/parameters.js'
 import { editor } from './components/code-editor.js'
 import { icon } from './icons.js'
@@ -44,7 +45,14 @@ template.innerHTML = `
       </div>
     </div>
     <div class="analysis">
-      <div class="head"><div class="views" role="group" aria-label="Output view"></div>
+      <div class="head">
+        <div class="views" role="group" aria-label="Output view"></div>
+        <select class="plot-select" aria-label="Output view"></select>
+        <div class="plot-tools" role="group" aria-label="Plot zoom" hidden>
+          <button class="zoom-out" title="Zoom out" aria-label="Zoom out of plot">−</button>
+          <button class="auto-scale" title="Fit plot and follow changes" aria-label="Fit plot">${icon('fit', 14)}</button>
+          <button class="zoom-in" title="Zoom in · Ctrl + wheel" aria-label="Zoom into plot">+</button>
+        </div>
         <a class="open" title="Open in Playground" aria-label="Open in Playground">${icon('external')}</a>
       </div>
       <div class="display">
@@ -74,6 +82,8 @@ class CiaramellaExample extends HTMLElement {
     this.attachShadow({ mode: 'open' }).append(template.content.cloneNode(true))
     this.$ = selector => this.shadowRoot.querySelector(selector)
     this.diagram = this.$('ciaramella-graph')
+    this.viewSelect = this.$('.plot-select')
+    this.viewSelect.onchange = () => this.selectView(this.viewSelect.value)
     this.studio = this.hasAttribute('studio')
     if (this.studio) {
       this.diagram.setAttribute('studio', '')
@@ -123,7 +133,8 @@ class CiaramellaExample extends HTMLElement {
       this.$('.choose').textContent = e.target.files[0]?.name || 'Choose file'
     }
     this.$('.open').addEventListener('click', () => stop(this))
-    this.resize = new ResizeObserver(() => this.draw())
+    this.plot = plotView(this.shadowRoot)
+    this.resize = new ResizeObserver(this.plot.paint)
     this.visible = new IntersectionObserver(entries => {
       if (entries.some(item => item.isIntersecting)) {
         this.visible.disconnect()
@@ -156,6 +167,7 @@ class CiaramellaExample extends HTMLElement {
     this.pauseParameters?.()
     this.resize.disconnect()
     this.visible.disconnect()
+    this.plot.clear()
   }
 
   load(project, lazy = false) {
@@ -165,11 +177,12 @@ class CiaramellaExample extends HTMLElement {
     stop(this)
     this.project = { ...defaults, ...project, values: { ...project.values } }
     this.view = this.project.view || this.project.plot
-    this.series = this.model = null
+    this.model = null
     this.diagram.clear()
-    this.$('.graph').replaceChildren()
+    this.plot.clear()
     this.$('.legend').replaceChildren()
     this.$('.views').replaceChildren()
+    this.viewSelect.replaceChildren()
     this.$('.generated').textContent = ''
     this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
     this.setCode(this.project.code)
@@ -229,6 +242,13 @@ class CiaramellaExample extends HTMLElement {
     this.dispatchEvent(new CustomEvent('projectchange', { bubbles: true, detail }))
   }
 
+  selectView(key) {
+    if (!this.program) return
+    this.foldPlot?.(false)
+    this.view = key
+    this.preview()
+  }
+
   async updateValues() {
     this.notify('value')
     if (!this.program) return
@@ -280,17 +300,14 @@ class CiaramellaExample extends HTMLElement {
     const tabs = [...new Set(options)]
     if (!tabs.includes(this.view)) this.view = tabs[0]
     views.replaceChildren()
+    this.viewSelect.replaceChildren()
     for (const key of tabs) {
+      this.viewSelect.add(new Option(titles[key], key))
       const tab = document.createElement('button')
       if (key === 'graph') tab.innerHTML = icon('graph', 15)
       tab.append(titles[key])
       tab.dataset.view = key
-      tab.onclick = () => {
-        if (!this.program) return
-        this.foldPlot?.(false)
-        this.view = key
-        this.preview()
-      }
+      tab.onclick = () => this.selectView(key)
       views.append(tab)
     }
     const legend = this.$('.legend')
@@ -308,15 +325,16 @@ class CiaramellaExample extends HTMLElement {
   async preview() {
     if (!this.program || this.matches('[hide~="plot"]')) return
     const version = this.version = Symbol()
-    this.series = null
     const c = this.view === 'code'
     const graph = this.view === 'graph'
+    this.viewSelect.value = this.view
     for (const tab of this.$('.views').children)
       tab.setAttribute('aria-pressed', tab.dataset.view === this.view)
     this.$('.generated').hidden = !c
     this.diagram.hidden = !this.studio && !graph
     this.$('.graph').style.display = c || graph ? 'none' : ''
     this.$('.legend').hidden = c || graph
+    this.$('.plot-tools').hidden = c || graph
     try {
       this.error('')
       if (this.studio || graph) this.diagram.show(this.model)
@@ -328,18 +346,13 @@ class CiaramellaExample extends HTMLElement {
       const result = await measure(this.program, this.view, this.project.values)
       if (version !== this.version) return
       if (result.error) {
-        this.$('.graph').replaceChildren()
+        this.plot.clear()
         throw new Error(result.error)
       }
-      this.series = result.series
-      this.draw()
+      this.plot.show(this.view, result.series)
     } catch (e) {
       if (version === this.version) this.error(e.message || String(e))
     }
-  }
-
-  draw() {
-    if (this.series && this.view !== 'code') draw(this.$('.graph'), this.view, this.series)
   }
 }
 
