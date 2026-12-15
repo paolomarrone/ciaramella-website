@@ -12,7 +12,7 @@ export function plotOptions({ inputs, memoryless }, plot = 'frequency', studio =
     if (plot !== 'graph' && plot !== 'code' && !plots.includes(plot)) plots.unshift(plot)
     return plots
   }
-  const extra = ['frequency', 'impulse', 'code'].includes(plot) ? plots : []
+  const extra = ['frequency', 'impulse', 'graph', 'code'].includes(plot) ? plots : []
   return [...new Set([plot, ...extra, 'graph', 'code'])]
 }
 

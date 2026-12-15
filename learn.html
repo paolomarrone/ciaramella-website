@@ -24,10 +24,10 @@
       <p>Each sample enters <code>amp</code> as <code>x</code> and leaves as <code>y</code>. Multiply by a constant to change the amplitude. Press Play to hear a drum loop.</p>
       <ciaramella-example entry="amp" plot="waveform">
 y = amp(x) {
-    y = 0.5 * x
+    y = 0.75 * x
 }
       </ciaramella-example>
-      <p class="try">Change <code>0.5</code> to <code>-0.5</code>. The waveform flips. Can you hear the difference?</p>
+      <p class="try">Change <code>0.75</code> to <code>-0.75</code>. The waveform flips. Can you hear the difference?</p>
     </article>
     <article id="controls">
       <h2>Controls</h2>
@@ -37,19 +37,21 @@ y = amp(x) {
     </article>
     <article id="blocks">
       <h2>Reusable blocks</h2>
-      <p>A block defines a relationship between inputs and outputs. Name the intermediate signals once. The compiler works out which values to compute first.</p>
-      <ciaramella-example entry="mix" controls="blend" values="blend=0.25" plot="waveform" input="arp">
-y = mix(left, right, blend) {
-    y = a + b
-    a = scale(left, 1 - blend)
-    b = scale(right, blend)
+      <p>Both <code>lp1</code> calls share a cutoff but keep separate state. <code>dry_wet</code> blends the filtered signal with the input.</p>
+      <ciaramella-example entry="mellow" controls="fc,mix" values="fc=650,mix=0.8" ranges="fc=80:5000:1:Hz" plot="graph" input="arp">
+include &lt;filters.crm&gt;
+
+y = mellow(x, fc, mix) {
+    first = lp1(x, fc)
+    wet = lp1(first, fc)
+    y = dry_wet(x, wet, mix)
 }
 
-y = scale(x, gain) {
-    y = x * gain
+y = dry_wet(dry, wet, mix) {
+    y = dry + mix * (wet - dry)
 }
       </ciaramella-example>
-      <p class="try">Change the sum to <code>a - b</code>. At the midpoint anything common to both channels cancels. The plot sends the same sine to both inputs.</p>
+      <p class="try">Open <code>dry_wet</code> in the graph. Sweep <code>mix</code> from 0 to 1 to hear the two paths in isolation.</p>
     </article>
     <article id="feedback">
       <h2>State and feedback</h2>
@@ -77,13 +79,24 @@ low, high = split(x, fc) {
     </article>
     <article id="conditions">
       <h2>Conditional execution</h2>
-      <p>This sample-and-hold takes every other sample. Only the selected branch advances its state. Bypass pauses both the clock and the held sample.</p>
-      <ciaramella-example example="sample_hold"></ciaramella-example>
-      <p class="try">Toggle bypass. Compare the staircase with the input ramp. Change <code>@take</code> to 0 to shift the sampling phase.</p>
+      <p>A tremolo varies the volume in a repeating pattern. When <code>enabled</code> is off, the signal passes through unchanged and the oscillator stops advancing.</p>
+      <ciaramella-example entry="tremolo" controls="enabled,rate" values="enabled=1,rate=4" ranges="enabled=0:1:1,rate=0.5:12:0.1:Hz" input="arp" plot="envelope">
+include &lt;osc.crm&gt;
+
+y = tremolo(x, enabled, rate) {
+    y = if (enabled) {
+        p, _ = phase_gen(rate)
+        y = x * abs(2 * p - 1)
+    } else {
+        y = x
+    }
+}
+      </ciaramella-example>
+      <p class="try">Set <code>rate</code> to 0.5 Hz. Tap <code>enabled</code> twice to pause and resume the fade. Move <code>phase_gen</code> above the <code>if</code> to keep it running.</p>
     </article>
     <article id="library">
       <h2>The DSP library</h2>
-      <p>Use <code>include &lt;eq.crm&gt;</code> to bring the EQ blocks into scope. This three-band EQ chains a low shelf, a bell and a high shelf. All four gains are in dB.</p>
+      <p>Use <code>include &lt;eq.crm&gt;</code> to load the <a href="library.html#eq">equalizers from the DSP library</a>. This three-band EQ chains a low shelf, a bell and a high shelf. All four gains are in dB.</p>
       <ciaramella-example example="eq3"></ciaramella-example>
       <p class="try">Cut the middle band and change its center frequency from 1000 to 2000 Hz. Find the new dip on the graph.</p>
     </article>
@@ -116,7 +129,7 @@ y = voice(hz, attack) {
     <article id="wdf">
       <h2>Wave digital filters</h2>
       <p>Connect a resistor, a capacitor and a voltage source through a series adaptor. Each element reflects an incoming wave. The capacitor introduces a one-sample delay, so the compiler can schedule this feedback loop.</p>
-      <ciaramella-example example="rc_lowpass"></ciaramella-example>
+      <ciaramella-example example="rc_lowpass" plot="graph"></ciaramella-example>
       <p class="try">Replace <code>0.5 * (aC + bC)</code> with <code>0.5 * (aR + bR)</code> to measure the resistor voltage. What happens to the low frequencies?</p>
     </article>
     <article id="generation">

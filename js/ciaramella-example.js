@@ -25,7 +25,7 @@ function inline(element) {
     ranges[key.trim()] = [+min, +max, +step || 0.01, unit]
   }
   const attributes = {}
-  for (const key of ['entry', 'input', 'plot'])
+  for (const key of ['entry', 'input'])
     if (element.hasAttribute(key)) attributes[key] = element.getAttribute(key)
   return { code: element.textContent.trim(), ...attributes, ranges, values }
 }
@@ -161,7 +161,9 @@ class CiaramellaExample extends HTMLElement {
       this.error('Unknown example: ' + id)
       return
     }
-    this.load(id ? examples[id] : inline(this), true)
+    const project = id ? { ...examples[id] } : inline(this)
+    if (this.hasAttribute('plot')) project.plot = this.getAttribute('plot')
+    this.load(project, true)
     this.visible.observe(this)
   }
 

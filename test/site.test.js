@@ -10,7 +10,8 @@ import { sources } from '../js/vendor/examples.js'
 function check(project) {
   const model = graphs(project)
   const program = model.processor()
-  const series = measure(program, project.plot === 'code' ? 'waveform' : project.plot, project.values)
+  const view = ['code', 'graph'].includes(project.plot) ? 'waveform' : project.plot
+  const series = measure(program, view, project.values)
   assert.equal(series.length, program.outputs)
   for (const channel of series) assert.ok(channel.every(Number.isFinite), project.entry)
   assert.ok(model.compile('C').some(file => file.name.endsWith('.c')))
@@ -54,6 +55,11 @@ for (const page of ['index', 'learn', 'library', 'reference']) {
     }
   })
 }
+
+test('opening a filter on Graph keeps its signal plots available', () => {
+  const program = graphs(examples.rc_lowpass).processor()
+  assert.deepEqual(plotOptions(program, 'graph'), ['graph', 'frequency', 'impulse', 'waveform', 'code'])
+})
 
 test('Input/Output allows controls but requires audio input and no delays', () => {
   const amp = graphs(examples.amp).processor()
