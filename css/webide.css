@@ -11,7 +11,7 @@ header .brand img { display:block }
 #utilities button,.reference { gap:7px; height:30px }
 #examples { font:inherit; width:99px; height:30px; border:none; background:transparent; padding:0 }
 header .brand { border-right:1px solid var(--border); padding-right:20px }
-#save { margin-right:auto }
+#import { margin-right:auto }
 header svg { width:17px }
 .reference { color:var(--secondary); gap:5px }
 .reference svg { width:14px }
@@ -74,12 +74,13 @@ dialog textarea {
 }
 #build-command span { color:var(--active) }
 #settings .notice,#export-error { color:var(--active); white-space:pre-wrap; overflow-wrap:anywhere }
-summary { justify-content:space-between; cursor:pointer; padding:14px 0; font:14px var(--mono); gap:12px }
+summary { justify-content:space-between; cursor:pointer; padding:14px 0; font:14px var(--mono); gap:12px; overflow-wrap:anywhere }
 summary::before { content:'+'; color:var(--secondary) }
 details[open] summary::before { content:'−' }
-summary a { margin-left:auto; color:var(--active); font:550 14px DM,sans-serif }
+summary button { margin-left:auto; color:var(--active); font:550 14px DM,sans-serif }
 details { border-top:1px solid var(--border) }
 details pre { max-height:56vh; margin-bottom:16px; font-size:13px; background:var(--paper) }
+#download-all { display:flex; margin:12px 0 0 auto }
 @media (max-width:970px) {
   header { gap:14px; padding:0 14px; min-height:53px }
   header .brand { padding-right:14px }
@@ -124,8 +125,8 @@ body.mobile { height:var(--visible-height,100dvh); min-height:0; overflow:hidden
 .mobile dialog h2 { font-size:20px }
 .mobile dialog textarea,.mobile dialog input:not([type=checkbox]) { font-size:16px; line-height:22px; min-height:41px }
 .mobile #output { margin:12px auto auto; max-height:calc(var(--visible-height,100dvh) - 24px) }
-.mobile dialog summary { overflow-wrap:anywhere }
-.mobile dialog summary a { padding:6px 0 }
+.mobile dialog summary button { padding:6px 0 }
+.mobile #download-all { width:100% }
 .mobile #panes,.mobile #keys { display:flex; align-items:center; min-width:0 }
 ciaramella-example:not([has-controls]) #controls { display:none }
 #panes button {

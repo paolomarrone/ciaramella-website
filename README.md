@@ -22,8 +22,9 @@ While the code is invalid, the last successful preview stays visible.
 
 **Compiler** sets the entry block, controls, initial input values, include paths
 and optimizations. **Export** keeps bindings and headers separate for each target.
-Use **Copy command** to build with the same options and current knob values.
-Run it from the project root, or from Zampogna’s `examples/` for a built-in example.
+**Download all** creates a ZIP with the active source, its local includes and
+the generated files under `build/<target>/`. Use **Copy command** to rebuild
+from the extracted folder with the same options and knob values.
 
 Drag a knob up to increase its value or down to decrease it. Hold Shift for fine adjustment.
 Use the play button beside a knob to sweep its range.

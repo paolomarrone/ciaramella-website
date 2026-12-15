@@ -78,13 +78,14 @@ export function buildCommand(project, target, { bindings = {}, headers = [] } = 
 
 export function graphs(project, { bindings, headers } = {}) {
   const { code, entry, values, filename = 'main.crm', files = {}, includePaths, debug } = project
-  const includes = new Set()
+  const includes = new Map()
   const program = zampogna.buildGraph(code, {
     filename, includePaths, bindings, debug,
     resolve,
     readFile: path => {
-      includes.add(path)
-      return files[path] ?? sources[path]
+      const source = files[path] ?? sources[path]
+      if (source != null) includes.set(path, source)
+      return source
     }
   })
   const flat = zampogna.flatten(program, entry)

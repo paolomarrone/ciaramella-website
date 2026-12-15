@@ -4,6 +4,7 @@ import { mobileLayout } from './mobile.js'
 import { graphs, settings, exportSettings, buildCommand, formatPairs } from './compiler.js'
 import { icon } from './icons.js'
 import { titles } from './plot.js'
+import { zip } from './zip.js'
 
 const $ = selector => document.querySelector(selector)
 const demo = $('ciaramella-example')
@@ -14,9 +15,9 @@ const target = $('#target')
 const bindings = $('#bindings')
 const headers = $('#headers')
 const command = $('#build-command')
+const downloadAll = $('#download-all')
 const tabs = []
 let current
-let urls = []
 
 trackEdits(field, () => current)
 const showCode = mobileLayout(demo, field)
@@ -56,42 +57,63 @@ document.addEventListener('visibilitychange', () => {
 })
 
 function clearExport() {
-  urls.forEach(url => URL.revokeObjectURL(url))
-  urls = []
+  downloadAll.hidden = true
+  downloadAll.onclick = null
   command.hidden = true
   $('#exports').replaceChildren()
   $('#export-error').textContent = ''
 }
 
-function download(name, text) {
+function download(name, data) {
   const link = document.createElement('a')
+  const blob = typeof data === 'string' ? new Blob([data], { type: 'text/plain' }) : data
   link.download = name.split('/').pop()
-  link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-  link.textContent = 'Download'
-  urls.push(link.href)
-  return link
+  link.href = URL.createObjectURL(blob)
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+
+function downloadArchive(entry, sources, files) {
+  try {
+    const build = files.map(({ name, str }) => ({ name: 'build/' + target.value + '/' + name, str }))
+    download(entry + '.zip', zip([...sources, ...build]))
+  } catch (e) {
+    $('#export-error').textContent = e.message
+  }
+}
+
+function showFile({ name, str }) {
+  const file = document.createElement('details')
+  const summary = document.createElement('summary')
+  const button = document.createElement('button')
+  button.textContent = 'Download'
+  button.setAttribute('aria-label', 'Download ' + name)
+  button.onclick = () => download(name, str)
+  summary.append(name, button)
+  const code = document.createElement('pre')
+  code.textContent = str
+  file.append(summary, code)
+  $('#exports').append(file)
 }
 
 function exportFiles() {
   clearExport()
+  const { filename, code, entry } = demo.project
+  const sources = [{ name: filename, str: code }]
   try {
     const options = exportSettings(bindings.value, headers.value)
-    const files = graphs(demo.project, options).compile(target.value)
+    const model = graphs(demo.project, options)
+    for (const [name, str] of model.includes) sources.push({ name, str })
+    const files = model.compile(target.value)
     command.querySelector('code').textContent = buildCommand(demo.project, target.value, options)
     command.hidden = false
-    files.forEach(({ name, str }, index) => {
-      const file = document.createElement('details')
-      file.open = index === 0
-      const summary = document.createElement('summary')
-      summary.append(name, download(name, str))
-      const code = document.createElement('pre')
-      code.textContent = str
-      file.append(summary, code)
-      $('#exports').append(file)
-    })
+    files.forEach(showFile)
+    downloadAll.hidden = false
+    downloadAll.onclick = () => downloadArchive(entry, sources, files)
   } catch (e) {
     $('#export-error').textContent = e.message
   }
+  sources.forEach(showFile)
 }
 
 function selectTarget() {
@@ -325,11 +347,10 @@ $('#examples').onchange = e => {
   e.target.value = ''
 }
 $('#add').onclick = newFile
-$('#save').onclick = () => download(demo.project.filename, demo.project.code).click()
 demo.addEventListener('keydown', e => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key !== 's' || e.isComposing) return
   e.preventDefault()
-  if (!e.repeat) $('#save').click()
+  if (!e.repeat) download(demo.project.filename, demo.project.code)
 })
 $('#import').onclick = () => $('#file').click()
 $('#file').onchange = async e => {
