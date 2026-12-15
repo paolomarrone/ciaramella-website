@@ -90,7 +90,7 @@ function axis(view, n) {
   const db = view === 'frequency'
   const samples = view === 'impulse' || view === 'samples'
   const start = view === 'transfer' ? -1 : 0
-  const end = { transfer: 1, step: 250, envelope: 1000, waveform: n / 48 }[view] ?? n
+  const end = { transfer: 1, step: n / 48, envelope: 1000, waveform: n / 48 }[view] ?? n
   return {
     unit: db ? ' Hz' : samples || view === 'transfer' ? '' : ' ms',
     minStep: samples ? 1 : 0,

@@ -27,7 +27,7 @@ export function measure({ source, inputs, outputs }, view, values) {
     processor.port.onmessage({ data: { type: 'paramChange', id, value } })
 
   const size = { frequency: 8192, impulse: 512, transfer: 321, samples: 32, waveform: 480,
-    envelope: rate, step: rate / 4 }[view]
+    envelope: rate, step: rate / 40 }[view]
   const skip = view === 'waveform' ? 4800 : 0
   const x = new Float32Array(skip + size)
   if (view === 'frequency' || view === 'impulse') x[0] = 1
@@ -44,7 +44,7 @@ export function measure({ source, inputs, outputs }, view, values) {
     if (!channel.every(Number.isFinite)) throw new Error('Non-finite samples. Check the coefficients.')
     const y = channel.subarray(skip)
     if (view === 'frequency') return response(y)
-    if (size <= 512) return y
+    if (view !== 'envelope') return y
     return Array.from({ length: bins + 1 }, (_, i) => y[Math.round(i * (size - 1) / bins)])
   })
 }

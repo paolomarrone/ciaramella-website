@@ -21,12 +21,13 @@
   <div>
     <article id="filters">
       <h2>Filters</h2>
-      <p>Set the cutoff <code>fc</code> in Hz between zero and half the sample rate. The quality factor <code>q</code> must be positive.</p>
-      <ciaramella-example entry="filter" controls="fc,q" values="fc=1000,q=0.707" ranges="fc=30:12000:1:Hz,q=0.2:8:0.001">
+      <p>A highpass followed by a lowpass keeps the band between the two cutoffs. Set both frequencies in Hz, below half the sample rate. The quality factor <code>q</code> must be positive.</p>
+      <ciaramella-example entry="band" controls="low,high,q" values="low=300,high=3400,q=0.707" ranges="low=30:1000:1:Hz,high=1000:12000:1:Hz,q=0.2:3:0.001">
 include &lt;filters.crm&gt;
 
-y = filter(x, fc, q) {
-    y = lp2(x, fc, q)
+y = band(x, low, high, q) {
+    mid = hp2(x, low, q)
+    y = lp2(mid, high, q)
 }
       </ciaramella-example>
       <table>
@@ -137,19 +138,19 @@ y = chop(x, attack, decay, sustain, release) {
     </article>
     <article id="control">
       <h2>Control</h2>
-      <p>Times are in seconds. Zero smoothing time passes the input through. A slew rate of zero freezes movement in that direction.</p>
-      <ciaramella-example entry="smooth" controls="tau" values="tau=0.02" ranges="tau=0:0.1:0.001:s" plot="step">
+      <p>The knob sets <code>tau</code> in milliseconds. <code>one_pole</code> takes seconds. At zero, the signal passes through unchanged.</p>
+      <ciaramella-example entry="smooth" controls="tau" values="tau=0.5" ranges="tau=0:4:0.01:ms" plot="step">
 include &lt;control.crm&gt;
 
 y = smooth(x, tau) {
-    y = one_pole(x, tau)
+    y = one_pole(x, tau / 1000)
 }
       </ciaramella-example>
       <table>
         <tr><td>one_pole(x, tau)</td><td>Exponential smoothing with time constant tau.</td></tr>
         <tr><td>one_pole_asym(x, up, down)</td><td>Independent rise and fall times.</td></tr>
         <tr><td>env_follow(x, attack, release)</td><td>Smooth the absolute value of x.</td></tr>
-        <tr><td>slew_lim(x, up, down)</td><td>Limit rise and fall in units per second.</td></tr>
+        <tr><td>slew_lim(x, up, down)</td><td>Limit rise and fall in units per second. Zero freezes movement in that direction.</td></tr>
       </table>
     </article>
     <article id="mix">
