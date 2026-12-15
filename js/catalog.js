@@ -38,7 +38,7 @@ add('brickworks', 'fx_comp', 'Compressor', { threshold: -26, ratio: 4, attack: 4
   'waveform', { ...times, gain: db })
 add('brickworks', 'fx_noise_gate', 'Noise gate', { threshold: -28, ratio: 4, attack: 2, release: 90 }, 'waveform', times)
 add('wdf', 'rc_lowpass', 'RC lowpass', { cutoff: 0.5 })
-examples.rc_lowpass3 = { ...examples.rc_lowpass, title: 'Three RC stages', entry: 'rc_lowpass3', values: { cutoff: 0.5, vol: 0.8 } }
+examples.rc_lowpass3 = { ...examples.rc_lowpass, title: 'Three RC stages', entry: 'rc_lowpass3' }
 add('wdf', 'rc_highpass', 'RC highpass', { cutoff: 0.5 })
 add('wdf', 'rl_split', 'RL split', { cutoff: 0.5 })
 add('wdf', 'allpass', 'First-order allpass', { cutoff: 0.5 }, 'impulse')

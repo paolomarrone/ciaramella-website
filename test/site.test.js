@@ -175,13 +175,13 @@ test('build commands preserve paths, non-control inputs and target options', () 
 })
 
 test('the optimized graph follows the compilation passes', () => {
-  const options = { entry: 'rc_lowpass3', controls: 'cutoff, vol', initial: '', includePaths: '' }
+  const options = { entry: 'rc_lowpass3', controls: 'cutoff', initial: '', includePaths: '' }
   const model = optimizations => graphs({ ...examples.rc_lowpass3, ...settings({ ...options, optimizations }) })
   const count = passes => model(passes).inspect().optimized.process.nodes.length
   assert.ok(count('none') > count('foldConstants, cse'))
   assert.ok(count('none') > count('all'))
   assert.throws(() => model('typo').processor(), /Unknown optimization/)
-  assert.throws(() => settings({ ...options, initial: 'vol=' }), /name=value/)
+  assert.throws(() => settings({ ...options, initial: 'cutoff=' }), /name=value/)
   assert.throws(() => exportSettings('tan=f, tan=g', ''), /Duplicate/)
 })
 
