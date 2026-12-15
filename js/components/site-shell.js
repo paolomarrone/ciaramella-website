@@ -86,8 +86,3 @@ if (toc) {
   window.addEventListener('scroll', mark, { passive: true })
   mark()
 }
-
-if (document.querySelector('[data-compiler]')) {
-  const { revision } = await import('../vendor/examples.js')
-  document.querySelector('[data-compiler]').href = repo + '/tree/' + revision
-}

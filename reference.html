@@ -100,9 +100,8 @@ log   log10  log2   sin   sqrt  tan   tanh</pre>
     </article>
     <article id="cli">
       <h2>Command line</h2>
-      <p>Install Zampogna with Node.js 18 or later. To compile the <a href="#assignments">average</a> block, save it in <code>mix.crm</code>.</p>
-      <pre>npm install -g zampogna
-zampogna -i average -t C mix.crm</pre>
+      <p>Save the <a href="#assignments">average</a> block in <code>mix.crm</code> and compile it to C with <a href="https://github.com/paolomarrone/Zampogna">Zampogna</a>.</p>
+      <pre>zampogna -i average -t C mix.crm</pre>
       <table>
         <tr><td>-i block</td><td>Entry block, required.</td></tr>
         <tr><td>-c gain,tone</td><td>Control inputs. Other inputs carry audio.</td></tr>
@@ -117,7 +116,6 @@ zampogna -i average -t C mix.crm</pre>
       </table>
       <p>Available passes are <code>foldConstants</code>, <code>simplifyAlgebra</code>, <code>copyPropagation</code>, <code>constantBranches</code>, <code>cse</code> and <code>sink</code>.</p>
       <p>In the Playground, open <strong>Compiler</strong> to configure the current file. Include paths search folders in open tab names. <strong>Export</strong> sets the target, bindings and headers. They apply only to the exported code.</p>
-      <p>This site uses the <a data-compiler href="https://github.com/paolomarrone/Zampogna">Zampogna source snapshot</a>. For matching behavior, including angle-bracket includes, run <code>npm ci</code> in that checkout and use <code>node src/zampogna-cli.js</code> in place of <code>zampogna</code>.</p>
     </article>
     <article id="api">
       <h2>JavaScript API</h2>
