@@ -214,9 +214,12 @@ export function layout(items, focus, depth = Infinity, caller) {
   }
 
   // Allocate non-overlapping vertical tracks in the gaps between columns.
-  let top = 0, height = 0
-  for (const col of columns)
-    for (const n of col.nodes) height = Math.max(height, n.y + n.h)
+  let top = columns.length ? Infinity : 0, height = 0
+  for (const { nodes } of columns) {
+    top = Math.min(top, nodes[0].y)
+    const last = nodes.at(-1)
+    height = Math.max(height, last.y + last.h)
+  }
   function track(i, a, b, signal) {
     const tracks = column(i).tracks
     const lo = Math.min(a, b), hi = Math.max(a, b)
@@ -301,6 +304,8 @@ export function expand(parent, child) {
 
 // Bound the first view of a large graph by both fan-in and path length.
 export function overview(items, focus, caller) {
+  // An open block must connect its parent's pins unless tracing a specific signal.
+  if (caller && focus == null) return layout(items, null, Infinity, caller)
   let depth = items.length > 20 ? 7 : Infinity
   let scene = layout(items, focus, depth, caller)
   while (depth > 2 && (scene.width > 1180 || scene.height > 650)) {

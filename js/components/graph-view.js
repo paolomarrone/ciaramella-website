@@ -326,9 +326,11 @@ class CiaramellaGraph extends HTMLElement {
     const outputs = items.filter(n => n.kind === 'output')
     root.hidden = all || outputs.length < 5
     if (root.hidden) return focus
-    root.replaceChildren(...outputs.map(n => new Option(n.label, n.id)))
-    if (outputs.some(n => String(n.id) === output)) root.value = output
-    return focus ?? outputs[root.selectedIndex].id
+    const options = outputs.map(n => new Option(n.label, n.id))
+    if (this.stage.value === 'blocks') options.unshift(new Option('All outputs', ''))
+    root.replaceChildren(...options)
+    if (output != null) root.value = output
+    return focus ?? outputs.find(n => String(n.id) === root.value)?.id
   }
 
   render(keepView = false) {
@@ -345,7 +347,7 @@ class CiaramellaGraph extends HTMLElement {
     if (stage === 'blocks') this.view.base = { items, focus: this.scene.focus, depth: this.scene.depth, caller }
     const { nodes } = this.scene
     const scope = this.$('.scope')
-    scope.hidden = !all && focus == null && !nodes.some(n => n.prefix) && nodes.length === items.length
+    scope.hidden = !all && start == null && !nodes.some(n => n.prefix) && nodes.length >= items.length
     scope.textContent = all && focus == null ? 'Trace' : 'Show all'
     this.$('.back').hidden = this.path.length < 2
     const title = this.$('strong')

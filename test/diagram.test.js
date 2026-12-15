@@ -154,7 +154,25 @@ function checkCall(parent, child) {
   }
 }
 
-test('opening each call keeps wires clear and pins aligned in both views', () => {
+test('opening a four-port adaptor connects every pin before tracing an output', () => {
+  for (const kind of ['series', 'parallel']) {
+    const model = graphs(examples[kind + '_rlc'])
+    const parent = overview(diagram(model).items)
+    const call = parent.items.find(n => n.label === 'wdf_4port_' + kind)
+    const { items } = diagram(model, call.links[0])
+    const child = overview(items, null, call)
+    const frame = expand(parent, child).nodes.find(n => n.inside)
+    assert.equal(frame.inputs.length, 7)
+    assert.equal(frame.outputs.length, 5)
+    for (const port of [...frame.inputs, ...frame.outputs])
+      assert.ok(Number.isFinite(port.end), port.name)
+    const resistance = items.find(n => n.label === 'R0')
+    const trace = overview(items, resistance.id, call)
+    assert.ok(trace.nodes.length < child.nodes.length)
+  }
+})
+
+test('opening each call keeps wires clear and pins aligned', () => {
   for (const project of Object.values(examples)) {
     const model = graphs(project)
     for (let instance = 1; instance < model.flat.instances.length; instance++) {
@@ -166,7 +184,6 @@ test('opening each call keeps wires clear and pins aligned in both views', () =>
           assert.ok(model.flat.instances[link.instance], project.entry)
           const { items } = diagram(model, link)
           checkCall(parent, overview(items, null, caller))
-          checkCall(parent, layout(items, null, Infinity, caller))
         }
       }
     }
