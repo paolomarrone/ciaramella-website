@@ -13,12 +13,14 @@ export function bindDial(knob, range, pause) {
     range.focus({ preventScroll: true })
     knob.setPointerCapture(e.pointerId)
 
-    // As in audioWidgets.js, the drag distance spans the dial's arc length.
+    // Use the dial's arc length unless a screen edge would cut the drag short.
     const travel = knob.getBoundingClientRect().height * Math.PI * sweep / 360
-    drag = {
-      start: e, y: e.clientY, value: range.valueAsNumber,
-      perPixel: (max - min) / travel, tap: max - min === +range.step
-    }
+    const value = range.valueAsNumber
+    const below = knob.ownerDocument.documentElement.clientHeight - e.clientY
+    const perPixel = Math.max((max - min) / travel,
+      (value - min) / Math.max(1, below - 4),
+      (max - value) / Math.max(1, e.clientY - 4))
+    drag = { start: e, y: e.clientY, value, perPixel, tap: max - min === +range.step }
   }
   knob.onpointermove = e => {
     if (e.pointerId !== drag?.start.pointerId) return

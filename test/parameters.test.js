@@ -4,6 +4,7 @@ import { bindDial } from '../js/components/parameters.js'
 
 function dial(step = 0.001) {
   const knob = {
+    ownerDocument: { documentElement: { clientHeight: 600 } },
     setPointerCapture() {},
     getBoundingClientRect: () => ({ height: 40 })
   }
@@ -28,6 +29,17 @@ test('knobs follow vertical motion and reverse immediately at the limit', () => 
   assert.equal(pointer('pointermove', 30, 10), 1 - normal)
   pointer('pointerup', 30, 10)
   assert.equal(pointer('pointerdown', 20, 200), 1 - normal)
+})
+
+test('a single drag reaches either end near the edge of the screen', () => {
+  const pointer = dial()
+  pointer('pointerdown', 5, 24)
+  assert.equal(pointer('pointermove', 5, 4), 1)
+  pointer('pointerup', 5, 4)
+  pointer('pointerdown', 5, 576)
+  assert.equal(pointer('pointermove', 5, 586), 0.5)
+  assert.equal(pointer('pointermove', 5, 596), 0)
+  assert.equal(pointer('pointermove', 5, 586), 0.5)
 })
 
 test('only a completed tap toggles a binary control', () => {
