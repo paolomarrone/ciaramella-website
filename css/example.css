@@ -183,7 +183,8 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   :host(:not([studio])) .parameter:only-child button { width:98px; border-radius:7px; font-size:13px }
   :host(:not([studio])) .parameter:only-child button::after { content:'Animate' }
   :host(:not([studio])) .parameter:only-child button[aria-pressed=true]::after { content:'Pause' }
-  :host(:not([studio])) .editor { --gutter:35px; --lh:24px; min-height:clamp(150px, calc(var(--lines)*var(--lh) + 2*var(--pad)), 330px) }
+  :host(:not([studio])) .editor { --gutter:35px; --lh:24px; min-height:150px }
+  :host(:not([studio])) .editor pre { position:relative; max-height:330px }
   :host(:not([studio])) .editor :is(pre,textarea) {
     font-size:16px; padding-right:8px; width:calc(100% - var(--gutter));
     white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2; scrollbar-width:none;
