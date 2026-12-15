@@ -42,7 +42,9 @@ async function inputSource(session, input, file) {
     session.stream = stream
     return ctx.createMediaStreamSource(stream)
   }
-  let buffer = buffers.get(input)
+  const channels = session.node.channelCount
+  const key = input + ':' + channels
+  let buffer = buffers.get(key)
   if (input === 'file') {
     if (!file) throw new Error('Choose an audio file first.')
     buffer = await ctx.decodeAudioData(await file.arrayBuffer())
@@ -51,7 +53,10 @@ async function inputSource(session, input, file) {
     const response = await fetch(url)
     if (!response.ok) throw new Error('Could not load the audio loop.')
     buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-    buffers.set(input, buffer)
+    // Drums and Bass are mono recordings stored on the left channel only.
+    if (channels === 2 && buffer.numberOfChannels === 2 && !buffer.getChannelData(1).some(Boolean))
+      buffer.copyToChannel(buffer.getChannelData(0), 1)
+    buffers.set(key, buffer)
   }
   const node = ctx.createBufferSource()
   node.buffer = buffer

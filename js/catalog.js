@@ -18,7 +18,7 @@ function add(group, id, title, values, plot = 'frequency', ranges = {}, input = 
 }
 
 add('basic', 'amp', 'Amplifier', { level: 0.5 }, 'waveform')
-add('basic', 'stereo_amp', 'Stereo balance', { level: 0.5, position: 0.5 }, 'waveform')
+add('basic', 'stereo_amp', 'Stereo balance', { level: 0.5, position: 0.5 }, 'waveform', {}, 'beat')
 add('basic', 'sample_hold', 'Sample and hold', { bypass: 0 }, 'samples', { bypass: toggle })
 add('filters', 'eq3', 'Three-band EQ', { bass: 6, mid: -3, treble: 3, trim: 0 }, 'frequency',
   { bass: db, mid: db, treble: db, trim: db })
