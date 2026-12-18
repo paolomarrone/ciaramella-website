@@ -155,7 +155,7 @@ amp_process(&amp;gain, input, output, n);</pre>
       <ul>
         <li>Frequency shows the magnitude of an 8192-sample impulse response from 20 Hz to 20 kHz. Interpret it as a frequency response only for linear time-invariant systems.</li>
         <li>Impulse shows the first samples after a unit impulse.</li>
-        <li>Waveform shows 10 ms of generator output after 100 ms of warm-up. Generators have no audio input for an impulse or frequency response.</li>
+        <li>Waveform and Spectrum start 100 ms after a generator resets. Waveform shows 10 ms of output. Spectrum shows peak levels in dBFS using an 8192-point FFT with a Hann window. Zoom horizontally to separate harmonics.</li>
         <li>In the gain and balance lessons, 300 Hz tone overlays the output on the dashed input sine.</li>
         <li>300 Hz level and Tone burst show the output RMS level per cycle over one second. Tone burst raises the sine amplitude from 0.01 to 0.5 between 200 and 600 ms.</li>
         <li>Samples shows the output for a 128-sample ramp from −1 to +1.</li>

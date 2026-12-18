@@ -1,0 +1,50 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spectrum } from '../js/spectrum.js'
+import { measure, rate } from '../js/analysis.js'
+import { bounds } from '../js/plot.js'
+import { graphs } from '../js/compiler.js'
+import { examples } from '../js/catalog.js'
+
+test('a bin-centred sine reads its peak amplitude in dBFS', () => {
+  const n = 8192
+  const sine = Float32Array.from({ length: n }, (_, i) => 0.5 * Math.sin(2 * Math.PI * 75 * i / n))
+  const db = spectrum(sine)
+  assert.equal(db.length, n / 2 + 1)
+  assert.equal(db.indexOf(Math.max(...db)), 75)
+  assert.ok(Math.abs(db[75] - 20 * Math.log10(0.5)) < 1e-5)
+  assert.ok(db[73] < -120 && db[77] < -120)
+})
+
+test('DC and Nyquist have no mirrored bin to add', () => {
+  const signal = new Float32Array(1024).fill(1)
+  assert.equal(spectrum(signal)[0], 0)
+  for (let i = 1; i < signal.length; i += 2) signal[i] = -1
+  assert.equal(spectrum(signal).at(-1), 0)
+})
+
+test('spectrum fit keeps the highest visible peak across all outputs', () => {
+  const left = new Float32Array(4097).fill(-120)
+  const right = left.slice()
+  left[20] = -12
+  right[500] = -35
+  const [, last, low, high] = bounds('spectrum', [left, right])
+  assert.ok(last >= 500 && last < 1000)
+  assert.ok(low <= -35 && high >= 0)
+  right[4096] = -20
+  assert.equal(bounds('spectrum', [left, right])[1], 4096)
+})
+
+test('the saw spectrum follows tuning, PolyBLEP and enable', () => {
+  const saw = graphs(examples.saw).processor()
+  const values = { ...examples.saw.values, frequency: 0.8 }
+  const run = overrides => measure(saw, 'spectrum', { ...values, ...overrides })[0]
+  const clean = run({})
+  const plain = run({ antialias: 0 })
+  const bin = hz => Math.round(hz * 2 * (clean.length - 1) / rate)
+  const hz = 5140
+  assert.equal(clean.indexOf(Math.max(...clean)), bin(hz))
+  const alias = bin(rate - 9 * hz)
+  assert.ok(plain[alias] > -30 && clean[alias] < -96)
+  assert.ok(run({ enable: 0 }).every(db => Number.isFinite(db) && db < -120))
+})

@@ -75,8 +75,11 @@ test('opening a filter on Graph keeps its signal plots available', () => {
 test('Playground plots follow the compiled audio inputs when editing a synth', () => {
   const saw = examples.saw
   const filter = graphs(examples.rc_lowpass).processor()
-  assert.deepEqual(plotOptions(graphs(saw).processor(), saw.plot, true), ['waveform'])
+  const generator = graphs(saw).processor()
+  assert.deepEqual(plotOptions(generator, saw.plot, true), ['waveform', 'spectrum'])
+  assert.deepEqual(plotOptions(generator, saw.plot), ['waveform', 'spectrum', 'graph', 'code'])
   assert.deepEqual(plotOptions(filter, saw.plot, true), ['frequency', 'impulse'])
+  assert.deepEqual(plotOptions(filter, 'spectrum', true), ['frequency', 'impulse'])
   assert.deepEqual(plotOptions(filter, 'tone', true), ['tone', 'frequency', 'impulse'])
 })
 
@@ -87,7 +90,7 @@ test('Input/Output allows controls but requires audio input and no delays', () =
   assert.equal(plotOptions(amp, 'transfer', false)[0], 'transfer')
 
   const generator = graphs({ entry: 'dc', code: 'y = dc(a) { y = a; }', values: { a: 1 } }).processor()
-  assert.deepEqual(plotOptions(generator, 'transfer', true), ['waveform'])
+  assert.deepEqual(plotOptions(generator, 'transfer', true), ['waveform', 'spectrum'])
 })
 
 test('delays in subblocks or branches override a requested Input/Output plot', () => {

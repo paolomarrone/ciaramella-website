@@ -1,3 +1,5 @@
+import { spectrum } from './spectrum.js'
+
 // Render the generated processor with a repeatable test signal, independent of playback.
 export const rate = 48000
 export const toneHz = 300
@@ -43,9 +45,9 @@ export function measure({ source, inputs, outputs }, view, values) {
   for (const [id, value] of Object.entries(values))
     processor.port.onmessage({ data: { type: 'paramChange', id, value } })
 
-  const size = { frequency: 8192, impulse: 512, transfer: 321, samples: 128, waveform: 480, tone: 480,
+  const size = { frequency: 8192, spectrum: 8192, impulse: 512, transfer: 321, samples: 128, waveform: 480, tone: 480,
     envelope: rate, step: rate / 40, level: rate, burst: rate }[view]
-  const skip = view === 'waveform' || view === 'tone' ? 4800 : 0
+  const skip = ['waveform', 'spectrum', 'tone'].includes(view) ? rate / 10 : 0
   const x = new Float32Array(skip + size)
   if (view === 'frequency' || view === 'impulse') x[0] = 1
   if (view === 'envelope') x.fill(1)
@@ -65,6 +67,7 @@ export function measure({ source, inputs, outputs }, view, values) {
   return channels.map(channel => {
     if (!channel.every(Number.isFinite)) throw new Error('Non-finite samples. Check the coefficients.')
     const y = channel.subarray(skip)
+    if (view === 'spectrum') return spectrum(y)
     if (view === 'frequency') return response(y)
     if (level) return levels(y)
     if (view !== 'envelope') return y

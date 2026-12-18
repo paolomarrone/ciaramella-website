@@ -75,7 +75,7 @@ example use `<ciaramella-example example="saw"></ciaramella-example>`.
 | `values` | Initial settings, e.g. `fc=800,q=1` |
 | `ranges` | Knob ranges, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
 | `input` | [Loop ID](js/loops.js), e.g. `sky-guide`, `guitar-di` or `drums` (default) |
-| `plot` | frequency, impulse, waveform, tone, level, burst, samples, step, transfer (Input/Output for memoryless blocks), envelope, graph or code |
+| `plot` | frequency, impulse, waveform, spectrum, tone, level, burst, samples, step, transfer (Input/Output for memoryless blocks), envelope, graph or code |
 | `hide` | Space-separated parts to omit, e.g. `audio link` or `plot` |
 
 The [music credits](music.html) list the source and terms for each loop.

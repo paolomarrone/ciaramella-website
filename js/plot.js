@@ -1,15 +1,15 @@
 import { rate, testTone, toneHz } from './analysis.js'
 
 export const titles = {
-  frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', samples: 'Samples',
+  frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', spectrum: 'Spectrum', samples: 'Samples',
   tone: toneHz + ' Hz tone', level: toneHz + ' Hz level', burst: 'Tone burst',
   transfer: 'Input/Output', step: 'Step', envelope: 'Envelope', graph: 'Graph', code: 'C code'
 }
 
 export function plotOptions({ inputs, memoryless }, plot = 'frequency', studio = false) {
-  if (!inputs) return studio ? ['waveform'] : ['waveform', 'graph', 'code']
+  if (!inputs) return studio ? ['waveform', 'spectrum'] : ['waveform', 'spectrum', 'graph', 'code']
   const plots = ['frequency', 'impulse']
-  if (plot === 'waveform' || (plot === 'transfer' && !memoryless)) plot = 'frequency'
+  if (plot === 'waveform' || plot === 'spectrum' || (plot === 'transfer' && !memoryless)) plot = 'frequency'
   if (studio) {
     if (memoryless) plots.push('transfer')
     if (plot !== 'graph' && plot !== 'code' && !plots.includes(plot)) plots.unshift(plot)
@@ -54,6 +54,12 @@ const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 export function bounds(view, series) {
   const end = series[0].length - 1
   const max = Math.max(...series.map(s => Math.max(...s)))
+  if (view === 'spectrum') {
+    const low = Math.min(-96, max - 6)
+    let last = end
+    while (last > 128 && series.every(s => s[last] < low)) --last
+    return [0, Math.min(end, Math.ceil(last * 1.1)), low, Math.max(0, max)]
+  }
   const min = Math.min(0, ...series.map(s => Math.min(...s)))
   if (view === 'level' || view === 'burst') return [0, end, Math.min(-30, min - 2), Math.max(0, max + 2)]
   if (view === 'frequency') {
@@ -92,22 +98,38 @@ function ticks(start, end, count, minStep = 0) {
 }
 
 function axis(view, n) {
-  const frequency = view === 'frequency'
+  const log = view === 'frequency'
+  const frequency = log || view === 'spectrum'
   const samples = view === 'impulse' || view === 'samples'
   const start = view === 'transfer' ? -1 : 0
   const ms = n * 1000 / (view === 'level' || view === 'burst' ? toneHz : rate)
-  const end = { transfer: 1, envelope: 1000, samples: n, impulse: n }[view] ?? ms
+  const end = { transfer: 1, envelope: 1000, samples: n, impulse: n, spectrum: rate / 2 }[view] ?? ms
   return {
     unit: frequency ? ' Hz' : samples || view === 'transfer' ? '' : ' ms',
-    minStep: samples ? 1 : 0,
-    value: i => frequency ? 20 * 1000 ** (i / n) : start + (end - start) * i / n,
-    index: x => frequency ? n * Math.log10(x / 20) / 3 : n * (x - start) / (end - start)
+    minStep: samples ? 1 : view === 'spectrum' ? end / n : 0,
+    value: i => log ? 20 * 1000 ** (i / n) : start + (end - start) * i / n,
+    index: x => log ? n * Math.log10(x / 20) / 3 : n * (x - start) / (end - start)
   }
 }
 
+// Several FFT bins can share a pixel. Read the strongest one under the pointer.
+function peakBin(series, index, first, last) {
+  let peak = Math.max(...series.map(s => s[index]))
+  for (const s of series) {
+    for (let i = first; i <= last; i++) {
+      if (s[i] <= peak) continue
+      peak = s[i]
+      index = i
+    }
+  }
+  return index
+}
+
 export function draw(svg, view, series, [first, last, low, high]) {
-  const frequency = view === 'frequency'
+  const spectrum = view === 'spectrum'
+  const frequency = view === 'frequency' || spectrum
   const db = frequency || view === 'level' || view === 'burst'
+  const unit = spectrum ? ' dBFS' : db ? ' dB' : ''
   const n = series[0].length - 1
   const scale = axis(view, n)
   const left = 49, top = 11
@@ -120,11 +142,11 @@ export function draw(svg, view, series, [first, last, low, high]) {
   const rows = ticks(low, high, height / 26)
   for (const v of rows) {
     html += `<path class="grid" d="M0 ${y(v)}H${width}"/>`
-    html += `<text x="-8" y="${y(v) + 4}" text-anchor="end">${label(v)}${db && v === rows.at(-1) ? ' dB' : ''}</text>`
+    html += `<text x="-8" y="${y(v) + 4}" text-anchor="end">${label(v)}${v === rows.at(-1) ? unit : ''}</text>`
   }
 
   const from = scale.value(first), to = scale.value(last)
-  const cols = frequency && to / from >= 10
+  const cols = view === 'frequency' && to / from >= 10
     ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(v => v >= from && v <= to)
     : ticks(from, to, width / 48, scale.minStep)
   let previous = -Infinity
@@ -152,19 +174,22 @@ export function draw(svg, view, series, [first, last, low, high]) {
     const color = ['var(--accent)', 'var(--second)', 'var(--third)'][channel % 3]
     if (series.length === 1 && db)
       html += `<path fill="${color}" opacity=".07" d="${path} V${height} H${x(Math.floor(first))}Z"/>`
-    html += `<path class="trace" stroke="${color}" d="${path}"/>`
+    html += `<path class="trace${spectrum ? ' spectrum' : ''}" stroke="${color}" d="${path}"/>`
   })
   svg.innerHTML = html + '</svg><g class="cursor"></g></g>'
   const cursor = svg.querySelector('.cursor')
   function inspect(t) {
     if (t == null) return cursor.replaceChildren()
-    const index = clamp(Math.round(first + (last - first) * t), Math.ceil(first), Math.floor(last))
+    const lo = Math.ceil(first), hi = Math.floor(last)
+    let index = clamp(Math.round(first + (last - first) * t), lo, hi)
+    const radius = spectrum ? Math.round((last - first) / width) : 0
+    if (radius) index = peakBin(series, index, Math.max(lo, index - radius), Math.min(hi, index + radius))
     const pos = x(index)
     const prefix = view === 'samples' || view === 'impulse' ? 'n = ' : view === 'transfer' ? 'x = ' : ''
-    const value = prefix + label(scale.value(index)) + scale.unit
+    const value = prefix + (spectrum ? Math.round(scale.value(index)) : label(scale.value(index))) + scale.unit
     const names = [value, ...series.map((s, i) => {
       const prefix = series.length > 1 ? i + 1 + ' · ' : ''
-      return prefix + label(s[index]) + (db ? ' dB' : '')
+      return prefix + label(s[index]) + unit
     })]
     const right = pos < width / 2
     const tx = pos + (right ? 9 : -9)

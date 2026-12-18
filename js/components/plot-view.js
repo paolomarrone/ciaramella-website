@@ -81,14 +81,16 @@ export function plotView(root) {
     const end = series[0].length - 1
     // Buttons keep a point of the trace in view. The wheel follows the pointer.
     if (x == null) {
-      x = view === 'impulse' && first === 0 ? 0 : 0.5
+      x = first === 0 && (view === 'impulse' || view === 'spectrum') ? 0 : 0.5
       const sample = series[0][Math.round(first + x * dx)]
       y = clamp((high - sample) / dy, 0, 1)
     }
     const width = clamp(dx * factor, 4, end)
+    const left = first + x * (dx - width) - panX * dx
+    // Keep harmonic levels comparable when zooming in on a frequency band.
+    if (view === 'spectrum') return navigate(left, low, width, dy)
     const span = auto[3] - auto[2]
     const height = factor === 1 ? dy : clamp(dy * factor, span / 64, span * 2)
-    const left = first + x * (dx - width) - panX * dx
     const bottom = low + (1 - y) * (dy - height) + panY * dy
     navigate(left, bottom, width, height)
   }
