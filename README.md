@@ -75,7 +75,7 @@ example use `<ciaramella-example example="saw"></ciaramella-example>`.
 | `values` | Initial settings, e.g. `fc=800,q=1` |
 | `ranges` | Knob ranges, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
 | `input` | [Loop ID](js/loops.js), e.g. `sky-guide`, `guitar-di` or `drums` (default) |
-| `plot` | frequency, impulse, waveform, samples, step, transfer (Input/Output for memoryless blocks), envelope, graph or code |
+| `plot` | frequency, impulse, waveform, tone, level, burst, samples, step, transfer (Input/Output for memoryless blocks), envelope, graph or code |
 | `hide` | Space-separated parts to omit, e.g. `audio link` or `plot` |
 
 The [music credits](music.html) list the source and terms for each loop.
@@ -102,4 +102,5 @@ Use a clean checkout. On a release tag, sync copies its browser bundle.
 For development, run `npm ci` in Zampogna first. Sync builds the compiler
 in memory and writes only to this site's `js/vendor/`. The snapshot includes
 the example sources and the commit ID. Knob ranges and listening presets
-live in [js/catalog.js](js/catalog.js).
+live in [js/catalog.js](js/catalog.js). The listening versions of the RC, RL
+and sample-and-hold examples live in [js/audio-examples.js](js/audio-examples.js).

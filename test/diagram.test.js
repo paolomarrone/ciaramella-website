@@ -58,8 +58,8 @@ test('a nested branch can read an outer variable and a delayed local', () => {
   const arms = instance => diagram(model, { instance }).items.find(n => n.kind === 'branch').links
   const [yes, no] = arms(arms(1)[0].instance)
   const captures = link => diagram(model, link).items.filter(n => n.raw.capture).map(n => n.label)
-  assert.deepEqual(captures(yes), ['x'])
-  assert.deepEqual(captures(no), ['previous'])
+  assert.deepEqual(captures(yes), ['period', 'x'])
+  assert.deepEqual(captures(no), ['left', 'previous'])
   assert.match(svg(layout(diagram(model).items)), /&lt;/)
 })
 

@@ -12,7 +12,7 @@ function check(project) {
   const model = graphs(project)
   const program = model.processor()
   if (program.inputs) assert.ok(loops.has(project.input), 'Missing audio input for ' + project.entry)
-  const view = ['code', 'graph'].includes(project.plot) ? 'waveform' : project.plot
+  const view = plotOptions(program, project.plot).find(key => key !== 'code' && key !== 'graph')
   const series = measure(program, view, project.values)
   assert.equal(series.length, program.outputs)
   for (const channel of series) assert.ok(channel.every(Number.isFinite), project.entry)
@@ -40,7 +40,7 @@ test('the menu covers the snapshot and lists each entry once', () => {
 for (const project of Object.values(examples)) {
   test(project.title, () => {
     const program = check(project)
-    const series = measure(program, 'waveform', project.values)
+    const series = measure(program, program.inputs ? 'tone' : 'waveform', project.values)
     assert.ok(series.some(s => s.some(v => v !== 0)), 'silent initial settings')
   })
 }
@@ -69,7 +69,15 @@ for (const page of ['index', 'learn', 'library', 'reference']) {
 
 test('opening a filter on Graph keeps its signal plots available', () => {
   const program = graphs(examples.rc_lowpass).processor()
-  assert.deepEqual(plotOptions(program, 'graph'), ['graph', 'frequency', 'impulse', 'waveform', 'code'])
+  assert.deepEqual(plotOptions(program, 'graph'), ['graph', 'frequency', 'impulse', 'code'])
+})
+
+test('Playground plots follow the compiled audio inputs when editing a synth', () => {
+  const saw = examples.saw
+  const filter = graphs(examples.rc_lowpass).processor()
+  assert.deepEqual(plotOptions(graphs(saw).processor(), saw.plot, true), ['waveform'])
+  assert.deepEqual(plotOptions(filter, saw.plot, true), ['frequency', 'impulse'])
+  assert.deepEqual(plotOptions(filter, 'tone', true), ['tone', 'frequency', 'impulse'])
 })
 
 test('Input/Output allows controls but requires audio input and no delays', () => {
@@ -104,6 +112,48 @@ test('plot and parameter changes follow the generated filter', () => {
   const expected = hz => 20 * Math.log10(0.1 / Math.sqrt(1.81 - 1.8 * Math.cos(2 * Math.PI * hz / 48000)))
   for (const i of [0, 100, 320])
     assert.ok(Math.abs(response[i] - expected(20 * 1000 ** (i / 320))) < 1e-5)
+})
+
+test('tone plots measure one RMS level per cycle', () => {
+  const amp = graphs(examples.amp).processor()
+  for (const view of ['level', 'burst']) {
+    const [db] = measure(amp, view, { level: 0.5 })
+    assert.equal(db.length, 300)
+    for (const [i, value] of db.entries()) {
+      const amplitude = view === 'level' ? 1 : i >= 60 && i < 180 ? 0.5 : 0.01
+      assert.ok(Math.abs(value - 20 * Math.log10(amplitude / Math.SQRT2)) < 1e-5)
+    }
+  }
+  const phaser = examples.fx_phaser
+  const [sweep] = measure(graphs(phaser).processor(), phaser.plot, phaser.values)
+  assert.ok(Math.max(...sweep) - Math.min(...sweep) > 20)
+})
+
+test('the rate reducer holds each sample for the selected period', () => {
+  const program = graphs(examples.sample_hold).processor()
+  const run = (period, bypass) => measure(program, 'samples', { period, bypass })[0]
+  const ramp = run(16, 1)
+  assert.equal(ramp[0], -1)
+  assert.equal(ramp.at(-1), 1)
+  for (const period of [1, 7, 16, 64])
+    assert.deepEqual(run(period, 0), ramp.map((_, i) => ramp[i - i % period]))
+})
+
+test('the RC stages and RL split share a logarithmic cutoff', () => {
+  const rc = graphs(examples.rc_lowpass).processor()
+  const triple = graphs(examples.rc_lowpass3).processor()
+  const rl = graphs(examples.rl_split).processor()
+  for (const [cutoff, hz] of [[0, 80], [0.5, 800], [1, 8000]]) {
+    const [low, high] = measure(rl, 'impulse', { cutoff })
+    assert.ok(low.every((v, i) => Math.abs(v + high[i] - Number(i === 0)) < 1e-6))
+    const [single] = measure(rc, 'frequency', { cutoff })
+    const [cascade] = measure(triple, 'frequency', { cutoff })
+    const digital = 48000 / Math.PI * Math.atan(Math.PI * hz / 48000)
+    const bin = Math.round(Math.log10(digital / 20) * (single.length - 1) / 3)
+    assert.ok(Math.abs(single[bin] + 3.01) < 0.1)
+    assert.ok(Math.abs(cascade[bin] - 3 * single[bin]) < 0.001)
+    assert.ok(Math.abs(measure(rl, 'frequency', { cutoff })[0][bin] - single[bin]) < 0.001)
+  }
 })
 
 test('the Playground resolves sibling files from the active tab and exports every target', () => {

@@ -150,11 +150,15 @@ amp_process(&amp;gain, input, output, n);</pre>
     </article>
     <article id="plots">
       <h2>Browser plots</h2>
-      <p>The plots run the generated JavaScript at 48 kHz. Playback uses the audio device's sample rate. Each measurement starts from reset.</p>
+      <p>Plots use test signals at 48 kHz, independently of the selected audio loop. Each measurement starts from reset. Playback uses the audio device's sample rate.</p>
       <p>Drag a knob up or down to adjust it. Hold Shift for fine adjustment. Zoom with two fingers, Ctrl + wheel or the zoom buttons. Drag to pan and use Fit to resume automatic scaling.</p>
       <ul>
         <li>Frequency shows the magnitude of an 8192-sample impulse response from 20 Hz to 20 kHz. Interpret it as a frequency response only for linear time-invariant systems.</li>
-        <li>Impulse shows the first samples after a unit impulse. Waveform uses a 300 Hz sine for effects and displays the oscillator output for generators.</li>
+        <li>Impulse shows the first samples after a unit impulse.</li>
+        <li>Waveform shows 10 ms of generator output after 100 ms of warm-up. Generators have no audio input for an impulse or frequency response.</li>
+        <li>In the gain and balance lessons, 300 Hz tone overlays the output on the dashed input sine.</li>
+        <li>300 Hz level and Tone burst show the output RMS level per cycle over one second. Tone burst raises the sine amplitude from 0.01 to 0.5 between 200 and 600 ms.</li>
+        <li>Samples shows the output for a 128-sample ramp from −1 to +1.</li>
         <li>Input/Output plots the output against inputs from −1 to +1. It is available only for memoryless blocks. Multiple inputs receive the same test signal.</li>
       </ul>
     </article>

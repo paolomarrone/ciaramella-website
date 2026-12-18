@@ -1,14 +1,17 @@
+import { rate, testTone, toneHz } from './analysis.js'
+
 export const titles = {
   frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', samples: 'Samples',
+  tone: toneHz + ' Hz tone', level: toneHz + ' Hz level', burst: 'Tone burst',
   transfer: 'Input/Output', step: 'Step', envelope: 'Envelope', graph: 'Graph', code: 'C code'
 }
 
 export function plotOptions({ inputs, memoryless }, plot = 'frequency', studio = false) {
-  const plots = inputs ? ['frequency', 'impulse', 'waveform'] : ['waveform']
-  const canPlotIO = inputs && memoryless
-  if (!inputs || (plot === 'transfer' && !canPlotIO)) plot = plots[0]
+  if (!inputs) return studio ? ['waveform'] : ['waveform', 'graph', 'code']
+  const plots = ['frequency', 'impulse']
+  if (plot === 'waveform' || (plot === 'transfer' && !memoryless)) plot = 'frequency'
   if (studio) {
-    if (canPlotIO) plots.push('transfer')
+    if (memoryless) plots.push('transfer')
     if (plot !== 'graph' && plot !== 'code' && !plots.includes(plot)) plots.unshift(plot)
     return plots
   }
@@ -47,11 +50,12 @@ export function measure(program, view, values) {
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 
-// Horizontal coordinates are sample indices, or bin indices for frequency.
+// Horizontal coordinates are indices into the measured series.
 export function bounds(view, series) {
   const end = series[0].length - 1
   const max = Math.max(...series.map(s => Math.max(...s)))
   const min = Math.min(0, ...series.map(s => Math.min(...s)))
+  if (view === 'level' || view === 'burst') return [0, end, Math.min(-30, min - 2), Math.max(0, max + 2)]
   if (view === 'frequency') {
     // Keep quiet signals and the measurement floor inside the 72 dB window.
     const high = max < 0.01 ? Math.min(0, max + 60) : max * 1.05
@@ -63,8 +67,9 @@ export function bounds(view, series) {
   if (view === 'impulse') {
     while (last > 32 && series.every(s => Math.abs(s[last]) < peak * 0.02)) --last
   }
-  const high = view === 'waveform' ? Math.max(1, peak) : peak
-  const low = view === 'waveform' ? -high : min
+  const wave = view === 'waveform' || view === 'tone'
+  const high = wave ? Math.max(1, peak) : peak
+  const low = wave ? -high : min
   return [0, last, low, high]
 }
 
@@ -87,20 +92,22 @@ function ticks(start, end, count, minStep = 0) {
 }
 
 function axis(view, n) {
-  const db = view === 'frequency'
+  const frequency = view === 'frequency'
   const samples = view === 'impulse' || view === 'samples'
   const start = view === 'transfer' ? -1 : 0
-  const end = { transfer: 1, step: n / 48, envelope: 1000, waveform: n / 48 }[view] ?? n
+  const ms = n * 1000 / (view === 'level' || view === 'burst' ? toneHz : rate)
+  const end = { transfer: 1, envelope: 1000, samples: n, impulse: n }[view] ?? ms
   return {
-    unit: db ? ' Hz' : samples || view === 'transfer' ? '' : ' ms',
+    unit: frequency ? ' Hz' : samples || view === 'transfer' ? '' : ' ms',
     minStep: samples ? 1 : 0,
-    value: i => db ? 20 * 1000 ** (i / n) : start + (end - start) * i / n,
-    index: x => db ? n * Math.log10(x / 20) / 3 : n * (x - start) / (end - start)
+    value: i => frequency ? 20 * 1000 ** (i / n) : start + (end - start) * i / n,
+    index: x => frequency ? n * Math.log10(x / 20) / 3 : n * (x - start) / (end - start)
   }
 }
 
 export function draw(svg, view, series, [first, last, low, high]) {
-  const db = view === 'frequency'
+  const frequency = view === 'frequency'
+  const db = frequency || view === 'level' || view === 'burst'
   const n = series[0].length - 1
   const scale = axis(view, n)
   const left = 49, top = 11
@@ -117,7 +124,7 @@ export function draw(svg, view, series, [first, last, low, high]) {
   }
 
   const from = scale.value(first), to = scale.value(last)
-  const cols = db && to / from >= 10
+  const cols = frequency && to / from >= 10
     ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(v => v >= from && v <= to)
     : ticks(from, to, width / 48, scale.minStep)
   let previous = -Infinity
@@ -126,16 +133,22 @@ export function draw(svg, view, series, [first, last, low, high]) {
     const pos = x(scale.index(v))
     html += `<path class="grid" d="M${pos} 0V${height}"/>`
     if (pos !== right && (pos - previous < 34 || right - pos < 46)) continue
-    const name = db && v >= 1000 ? label(v / 1000) + 'k' : label(v)
+    const name = frequency && v >= 1000 ? label(v / 1000) + 'k' : label(v)
     html += `<text x="${pos}" y="${height + 20}" text-anchor="middle">${name}${pos === right ? scale.unit : ''}</text>`
     previous = pos
   }
 
   html += `<svg y="-2" width="${width}" height="${height + 4}" viewBox="0 -2 ${width} ${height + 4}" overflow="hidden">`
-  series.forEach((s, channel) => {
+  function line(sample) {
     let path = ''
     for (let i = Math.floor(first); i <= Math.ceil(last); i++)
-      path += (path ? 'L' : 'M') + x(i).toFixed(2) + ',' + y(s[i]).toFixed(2)
+      path += (path ? 'L' : 'M') + x(i).toFixed(2) + ',' + y(sample(i)).toFixed(2)
+    return path
+  }
+  if (view === 'tone')
+    html += `<path fill="none" stroke="var(--muted)" stroke-dasharray="4 4" d="${line(testTone)}"/>`
+  series.forEach((s, channel) => {
+    const path = line(i => s[i])
     const color = ['var(--accent)', 'var(--second)', 'var(--third)'][channel % 3]
     if (series.length === 1 && db)
       html += `<path fill="${color}" opacity=".07" d="${path} V${height} H${x(Math.floor(first))}Z"/>`

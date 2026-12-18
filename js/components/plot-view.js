@@ -40,7 +40,7 @@ export function plotView(root) {
       range = auto
       svg.classList.remove('manual')
     }
-    svg.setAttribute('aria-label', titles[view] + ' at 48 kHz, ' + series.length + ' outputs')
+    svg.setAttribute('aria-label', titles[view] + ' at 48 kHz, ' + series.length + (series.length === 1 ? ' output' : ' outputs'))
     if (!frame) {
       lastTime = performance.now() - 16
       frame = requestAnimationFrame(animate)

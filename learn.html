@@ -22,12 +22,12 @@
     <article id="signals">
       <h2>Signals and arithmetic</h2>
       <p>Each sample enters <code>amp</code> as <code>x</code> and leaves as <code>y</code>. Multiply by a constant to change the amplitude. Press Play to hear a drum loop.</p>
-      <ciaramella-example entry="amp" input="drums-128" plot="waveform">
+      <ciaramella-example entry="amp" input="drums-128" plot="tone">
 y = amp(x) {
     y = 0.75 * x
 }
       </ciaramella-example>
-      <p class="try">Change <code>0.75</code> to <code>-0.75</code>. The waveform flips. Can you hear the difference?</p>
+      <p class="try">The dashed line is the input. Change <code>0.75</code> to <code>-0.75</code> to invert the output. Can you hear the difference?</p>
     </article>
     <article id="controls">
       <h2>Controls</h2>
@@ -129,22 +129,7 @@ y = voice(hz, attack) {
     <article id="wdf">
       <h2>Wave digital filters</h2>
       <p>A series adaptor connects a resistor, a capacitor and a voltage source. The capacitor reflects the incoming wave one sample later. The knob varies <code>R</code> to sweep the analog cutoff from 80 Hz to 8 kHz.</p>
-      <ciaramella-example entry="rc_lowpass" input="julia-delaney" controls="cutoff" values="cutoff=0.5" plot="graph">
-include &lt;wdf.crm&gt;
-
-y = rc_lowpass(x, cutoff) {
-    fc = 80 * pow(100, cutoff)
-    C = 1e-6
-    R = 1 / (6.283185307179586 * fc * C)
-
-    bR, RR = wdf_resistor(aR, R)
-    bC, RC = wdf_capacitor(aC, C)
-    bV = wdf_voltage_source_root(aV, x)
-    aV, aR, aC, _ = wdf_3port_series(bV, bR, bC, RR, RC)
-    @aC = 0
-    y = 0.5 * (aC + bC)
-}
-      </ciaramella-example>
+      <ciaramella-example example="rc_lowpass" plot="graph"></ciaramella-example>
       <p class="try">Replace <code>0.5 * (aC + bC)</code> with <code>0.5 * (aR + bR)</code> to measure the resistor voltage. What happens to the low frequencies?</p>
     </article>
     <article id="generation">
