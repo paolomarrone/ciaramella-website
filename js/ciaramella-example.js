@@ -1,7 +1,7 @@
 import { examples } from './catalog.js'
 import './components/graph-view.js'
 import { graphs, diagnostic } from './compiler.js'
-import { loops, play, stop, change } from './audio.js'
+import { loops, play, stop, change, switchProgram } from './audio.js'
 import { measure, plotOptions, titles } from './plot.js'
 import { plotView } from './components/plot-view.js'
 import { parameters } from './components/parameters.js'
@@ -107,7 +107,7 @@ class CiaramellaExample extends HTMLElement {
       rate.textContent = '48 kHz'
       this.$('.analysis .head').append(rate, fold)
     }
-    this.setCode = editor(this.$('.editor'))
+    this.renderCode = editor(this.$('.editor'))
     this.$('textarea').oninput = e => {
       this.pauseParameters()
       this.project.code = e.target.value
@@ -192,7 +192,7 @@ class CiaramellaExample extends HTMLElement {
     this.viewSelect.replaceChildren()
     this.$('.generated').textContent = ''
     this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
-    this.setCode(this.project.code)
+    this.renderCode(this.project.code)
     this.$('.input').value = this.project.input || 'drums'
     this.$('.choose').hidden = this.project.input !== 'file'
     this.playing = false
@@ -202,10 +202,21 @@ class CiaramellaExample extends HTMLElement {
     if (!lazy) this.refresh()
   }
 
+  // Scripted edits keep the same ports and controls.
+  replaceCode(code) {
+    this.project.code = code
+    this.renderCode(code)
+    this.link()
+    this.refresh()
+    if (this.isPlaying && this.program) switchProgram(this, this.program)
+  }
+
   set playing(on) {
     this.isPlaying = on
     this.toggleAttribute('playing', on)
-    this.$('.play').innerHTML = on ? icon('stop', 15) + ' Stop' : icon('play', 15) + ' Play'
+    const button = this.$('.play')
+    button.title = button.ariaLabel = on ? 'Stop audio' : 'Play audio'
+    button.innerHTML = on ? icon('stop', 15) + ' Stop' : icon('play', 15) + ' Play'
     this.dispatchEvent(new Event('playchange', { bubbles: true }))
   }
 
@@ -281,12 +292,13 @@ class CiaramellaExample extends HTMLElement {
     this.error('')
     this.version = null
     this.program = null
-    this.$('.play').disabled = true
     try {
       const model = graphs(this.project)
       this.program = model.processor()
       this.model = model
     } catch (e) {
+      stop(this)
+      this.$('.play').disabled = true
       const { message, location } = diagnostic(e)
       this.error(message + (this.model ? ' · Last valid preview' : ''), location)
       return
