@@ -1,3 +1,5 @@
+import { filterDemo } from './demo.js'
+
 // Sweep a bank of phase-shifted partials across the page.
 const wave = document.querySelector('.wave')
 const demo = document.querySelector('ciaramella-example')
@@ -29,3 +31,4 @@ draw()
 demo.addEventListener('projectchange', e => {
   if (e.detail !== 'code') draw()
 })
+filterDemo(document.querySelector('.demo'))

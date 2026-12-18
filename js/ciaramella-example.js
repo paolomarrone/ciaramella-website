@@ -55,7 +55,7 @@ template.innerHTML = `
           </div>
           <a class="open" title="Open in Playground" aria-label="Open in Playground">${icon('external')}</a>
         </div>
-        <div class="display">
+        <div class="display" part="display">
           <ciaramella-graph hidden></ciaramella-graph>
           <svg class="graph" role="img"></svg>
           <pre class="generated" tabindex="0" hidden></pre>

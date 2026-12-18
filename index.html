@@ -23,19 +23,27 @@
       <button class="button" data-copy title="Copy install command"><code>npm i -g zampogna</code><span data-icon="copy"></span></button>
     </div>
   </div>
-  <svg class="wave" aria-hidden="true" viewBox="0 0 600 270"></svg>
+  <svg class="wave" aria-hidden="true" viewBox="0 0 600 270" preserveAspectRatio="none"></svg>
 </section>
 <section class="demo">
   <div class="demo-title">
     <h2>One-pole lowpass</h2>
-    <a href="learn.html#feedback">How it works <span data-icon="arrow"></span></a>
+    <button class="demo-toggle" hidden></button>
+    <a href="learn.html#feedback" aria-label="How it works">How it works <span data-icon="arrow"></span></a>
   </div>
-  <ciaramella-example entry="lowpass" controls="a" values="a=0.1" ranges="a=0.001:1:0.001" input="drums" plot="frequency">
-y = lowpass(x, a) {
-    y = a * x + (1 - a) * delay1(y)
-    @y = 0
+  <ciaramella-example entry="filter" controls="a" values="a=0.1" ranges="a=0.001:1:0.001" input="drums" plot="frequency">
+y = filter(x, a) {
+    prev = delay1(lp)
+    lp = prev + a * (x - prev)
+    @lp = 0
+    y = lp
 }
   </ciaramella-example>
+  <div class="demo-pointer" aria-hidden="true" hidden>
+    <svg viewBox="0 0 24 28" width="24" height="28">
+      <path d="M2 2 22 16 13 17 8 25Z" fill="currentColor" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+  </div>
 </section>
 <section class="traits" aria-label="Key traits">
   <div>
