@@ -1,17 +1,24 @@
-import { bounds, draw, titles } from '../plot.js'
+import { bounds, logRange, titles, zoomX } from '../plot.js'
+import { plotCanvas } from './plot-canvas.js'
 import { gestures } from './gestures.js'
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 
 export function plotView(root) {
-  const svg = root.querySelector('.graph')
+  const surface = root.querySelector('.graph')
   const tools = root.querySelector('.plot-tools')
-  let view, series, area, cursor
+  const log = tools.querySelector('.log-scale')
+  let view, series, draw, area, cursor
+  let logBins = false
   let auto, range, manual, frame, lastTime
+
+  function visibleRange() {
+    return logBins ? logRange(range) : range
+  }
 
   function paint() {
     if (!series) return
-    area = draw(svg, view, series, range)
+    area = draw(series, visibleRange(), logBins)
     if (cursor != null) area?.inspect(cursor)
   }
 
@@ -31,16 +38,21 @@ export function plotView(root) {
   }
 
   function show(key, data) {
-    series = data
-    auto = bounds(key, series)
-    if (key !== view) {
+    if (key !== view || data.length !== series.length || data[0].length !== series[0].length) {
       view = key
+      log.hidden = view !== 'spectrum'
+      logBins = !log.hidden && log.getAttribute('aria-pressed') === 'true'
+      draw = plotCanvas(surface, view, data[0])
+      const outputs = data.length === 1 ? '1 output' : data.length + ' outputs'
+      surface.setAttribute('aria-label', titles[view] + ' at 48 kHz, ' + outputs)
       cursor = null
       manual = false
-      range = auto
-      svg.classList.remove('manual')
+      range = null
+      surface.classList.remove('manual')
     }
-    svg.setAttribute('aria-label', titles[view] + ' at 48 kHz, ' + series.length + (series.length === 1 ? ' output' : ' outputs'))
+    series = data
+    auto = bounds(view, series)
+    range ??= auto
     if (!frame) {
       lastTime = performance.now() - 16
       frame = requestAnimationFrame(animate)
@@ -49,8 +61,10 @@ export function plotView(root) {
 
   function clear() {
     cancelAnimationFrame(frame)
-    frame = view = series = area = cursor = null
-    svg.replaceChildren()
+    frame = view = series = draw = area = cursor = null
+    log.hidden = true
+    surface.querySelector('canvas').width = 0
+    surface.querySelector('.cursor').hidden = true
     tools.hidden = true
   }
 
@@ -58,25 +72,15 @@ export function plotView(root) {
     if (!series) return
     cursor = null
     manual = false
-    svg.classList.remove('manual')
+    surface.classList.remove('manual')
     range = auto
-    paint()
-  }
-
-  function navigate(x, y, width, height) {
-    if (y + height === y) return
-    const end = series[0].length - 1
-    x = clamp(x, 0, end - width)
-    range = [x, Math.min(end, x + width), y, y + height]
-    manual = true
-    svg.classList.add('manual')
     paint()
   }
 
   function zoom(factor, x, y, panX = 0, panY = 0) {
     if (!series) return
     cursor = null
-    const [first, last, low, high] = range
+    const [first, last, low, high] = visibleRange()
     const dx = last - first, dy = high - low
     const end = series[0].length - 1
     // Buttons keep a point of the trace in view. The wheel follows the pointer.
@@ -85,29 +89,40 @@ export function plotView(root) {
       const sample = series[0][Math.round(first + x * dx)]
       y = clamp((high - sample) / dy, 0, 1)
     }
-    const width = clamp(dx * factor, 4, end)
-    const left = first + x * (dx - width) - panX * dx
+    const [left, right] = zoomX(first, last, end, factor, x, panX, logBins)
     // Keep harmonic levels comparable when zooming in on a frequency band.
-    if (view === 'spectrum') return navigate(left, low, width, dy)
-    const span = auto[3] - auto[2]
-    const height = factor === 1 ? dy : clamp(dy * factor, span / 64, span * 2)
-    const bottom = low + (1 - y) * (dy - height) + panY * dy
-    navigate(left, bottom, width, height)
+    if (view === 'spectrum') range = [left, right, low, high]
+    else {
+      const span = auto[3] - auto[2]
+      const height = factor === 1 ? dy : clamp(dy * factor, span / 64, span * 2)
+      const bottom = low + (1 - y) * (dy - height) + panY * dy
+      if (bottom + height === bottom) return
+      range = [left, right, bottom, bottom + height]
+    }
+    manual = true
+    surface.classList.add('manual')
+    paint()
   }
 
+  log.onclick = () => {
+    logBins = !logBins
+    log.setAttribute('aria-pressed', logBins)
+    cursor = null
+    paint()
+  }
   tools.querySelector('.zoom-in').onclick = () => zoom(1 / 1.5)
   tools.querySelector('.zoom-out').onclick = () => zoom(1.5)
-  tools.querySelector('.auto-scale').onclick = svg.ondblclick = fit
+  tools.querySelector('.auto-scale').onclick = surface.ondblclick = fit
 
   function point(e) {
-    const box = svg.getBoundingClientRect()
+    const box = surface.getBoundingClientRect()
     return {
       x: (e.clientX - box.left - area.left) / area.width,
       y: (e.clientY - box.top - area.top) / area.height
     }
   }
 
-  svg.onwheel = e => {
+  surface.onwheel = e => {
     if (!area || !(e.ctrlKey || e.metaKey)) return
     e.preventDefault()
     const { x, y } = point(e)
@@ -119,17 +134,17 @@ export function plotView(root) {
     cursor = x >= 0 && x <= 1 ? x : null
     area.inspect(cursor)
   }
-  gestures(svg, {
+  gestures(surface, {
     tap: inspect,
     hover: inspect,
     move(e, dx, dy, factor) {
       if (!area) return
-      if (!manual && e.pointerType === 'touch') return inspect(e)
+      if (!manual && !factor && e.pointerType === 'touch') return inspect(e)
       const { x, y } = point(e)
       zoom(factor ? 1 / factor : 1, x, y, dx / area.width, dy / area.height)
     }
   })
-  svg.onpointerleave = e => {
+  surface.onpointerleave = e => {
     if (e.pointerType === 'touch') return
     cursor = null
     area?.inspect(null)

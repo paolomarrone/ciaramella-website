@@ -1,4 +1,4 @@
-import { rate, testTone, toneHz } from './analysis.js'
+import { rate, toneHz } from './analysis.js'
 
 export const titles = {
   frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', spectrum: 'Spectrum', samples: 'Samples',
@@ -79,25 +79,7 @@ export function bounds(view, series) {
   return [0, last, low, high]
 }
 
-function label(n) {
-  return Math.abs(n) > 0 && Math.abs(n) < 0.001 ? n.toExponential(1) : +n.toPrecision(4)
-}
-
-function ticks(start, end, count, minStep = 0) {
-  const step = Math.max(minStep, (end - start) / Math.max(1, count))
-  const base = 10 ** Math.floor(Math.log10(step))
-  const interval = base * [1, 2, 5, 10].find(n => n * base >= step)
-  const values = []
-  const first = Math.ceil(start / interval)
-  for (let i = 0; i <= count + 1; ++i) {
-    const value = (first + i) * interval
-    if (value > end) break
-    values.push(value)
-  }
-  return values
-}
-
-function axis(view, n) {
+export function axis(view, n) {
   const log = view === 'frequency'
   const frequency = log || view === 'spectrum'
   const samples = view === 'impulse' || view === 'samples'
@@ -107,94 +89,49 @@ function axis(view, n) {
   return {
     unit: frequency ? ' Hz' : samples || view === 'transfer' ? '' : ' ms',
     minStep: samples ? 1 : view === 'spectrum' ? end / n : 0,
-    value: i => log ? 20 * 1000 ** (i / n) : start + (end - start) * i / n,
-    index: x => log ? n * Math.log10(x / 20) / 3 : n * (x - start) / (end - start)
+    value: i => log ? 20 * 1000 ** (i / n) : start + (end - start) * i / n
   }
 }
 
+// The logarithmic spectrum excludes DC. Keep it in the linear selection.
+export function logRange(range) {
+  const [first, last, low, high] = range
+  if (first >= 1) return range
+  return [1, Math.max(5, last), low, high]
+}
+
+// Frequency response samples are already log-spaced. Only the FFT needs
+// a change of coordinates when switching the frequency axis to log.
+export function zoomX(first, last, end, factor, focus, pan, logBins) {
+  if (!pan && factor < 1 && last <= first + 4) return [first, last]
+  const start = logBins ? Math.log(first) : first
+  const limit = logBins ? Math.log(end) : end
+  const span = (logBins ? Math.log(last) : last) - start
+  const width = Math.min(limit, span * factor)
+  const left = clamp(start + focus * (span - width) - pan * span, 0, limit - width)
+  const index = x => logBins ? Math.exp(x) : x
+  const a = index(left)
+  const b = left === limit - width ? end : index(left + width)
+  if (b - a >= 4) return [a, b]
+  const x = clamp(a + focus * (b - a - 4), logBins ? 1 : 0, end - 4)
+  return [x, x + 4]
+}
+
 // Several FFT bins can share a pixel. Read the strongest one under the pointer.
-function peakBin(series, index, first, last) {
+export function sampleIndex(view, series, first, last, t, width, logBins) {
+  const at = x => logBins ? first * (last / first) ** x : first + (last - first) * x
+  const lo = Math.ceil(first), hi = Math.floor(last)
+  let index = clamp(Math.round(at(t)), lo, hi)
+  if (view !== 'spectrum') return index
+  const a = Math.max(lo, Math.round(at(t - 1 / width)))
+  const b = Math.min(hi, Math.round(at(t + 1 / width)))
   let peak = Math.max(...series.map(s => s[index]))
   for (const s of series) {
-    for (let i = first; i <= last; i++) {
+    for (let i = a; i <= b; i++) {
       if (s[i] <= peak) continue
       peak = s[i]
       index = i
     }
   }
   return index
-}
-
-export function draw(svg, view, series, [first, last, low, high]) {
-  const spectrum = view === 'spectrum'
-  const frequency = view === 'frequency' || spectrum
-  const db = frequency || view === 'level' || view === 'burst'
-  const unit = spectrum ? ' dBFS' : db ? ' dB' : ''
-  const n = series[0].length - 1
-  const scale = axis(view, n)
-  const left = 49, top = 11
-  const width = svg.clientWidth - left - 25
-  const height = svg.clientHeight - top - 26
-  if (width <= 0 || height <= 0) return
-  const x = i => (i - first) * width / (last - first)
-  const y = v => (high - v) * height / (high - low)
-  let html = `<g transform="translate(${left},${top})">`
-  const rows = ticks(low, high, height / 26)
-  for (const v of rows) {
-    html += `<path class="grid" d="M0 ${y(v)}H${width}"/>`
-    html += `<text x="-8" y="${y(v) + 4}" text-anchor="end">${label(v)}${v === rows.at(-1) ? unit : ''}</text>`
-  }
-
-  const from = scale.value(first), to = scale.value(last)
-  const cols = view === 'frequency' && to / from >= 10
-    ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(v => v >= from && v <= to)
-    : ticks(from, to, width / 48, scale.minStep)
-  let previous = -Infinity
-  const right = x(scale.index(cols.at(-1)))
-  for (const v of cols) {
-    const pos = x(scale.index(v))
-    html += `<path class="grid" d="M${pos} 0V${height}"/>`
-    if (pos !== right && (pos - previous < 34 || right - pos < 46)) continue
-    const name = frequency && v >= 1000 ? label(v / 1000) + 'k' : label(v)
-    html += `<text x="${pos}" y="${height + 20}" text-anchor="middle">${name}${pos === right ? scale.unit : ''}</text>`
-    previous = pos
-  }
-
-  html += `<svg y="-2" width="${width}" height="${height + 4}" viewBox="0 -2 ${width} ${height + 4}" overflow="hidden">`
-  function line(sample) {
-    let path = ''
-    for (let i = Math.floor(first); i <= Math.ceil(last); i++)
-      path += (path ? 'L' : 'M') + x(i).toFixed(2) + ',' + y(sample(i)).toFixed(2)
-    return path
-  }
-  if (view === 'tone')
-    html += `<path fill="none" stroke="var(--muted)" stroke-dasharray="4 4" d="${line(testTone)}"/>`
-  series.forEach((s, channel) => {
-    const path = line(i => s[i])
-    const color = ['var(--accent)', 'var(--second)', 'var(--third)'][channel % 3]
-    if (series.length === 1 && db)
-      html += `<path fill="${color}" opacity=".07" d="${path} V${height} H${x(Math.floor(first))}Z"/>`
-    html += `<path class="trace${spectrum ? ' spectrum' : ''}" stroke="${color}" d="${path}"/>`
-  })
-  svg.innerHTML = html + '</svg><g class="cursor"></g></g>'
-  const cursor = svg.querySelector('.cursor')
-  function inspect(t) {
-    if (t == null) return cursor.replaceChildren()
-    const lo = Math.ceil(first), hi = Math.floor(last)
-    let index = clamp(Math.round(first + (last - first) * t), lo, hi)
-    const radius = spectrum ? Math.round((last - first) / width) : 0
-    if (radius) index = peakBin(series, index, Math.max(lo, index - radius), Math.min(hi, index + radius))
-    const pos = x(index)
-    const prefix = view === 'samples' || view === 'impulse' ? 'n = ' : view === 'transfer' ? 'x = ' : ''
-    const value = prefix + (spectrum ? Math.round(scale.value(index)) : label(scale.value(index))) + scale.unit
-    const names = [value, ...series.map((s, i) => {
-      const prefix = series.length > 1 ? i + 1 + ' · ' : ''
-      return prefix + label(s[index]) + unit
-    })]
-    const right = pos < width / 2
-    const tx = pos + (right ? 9 : -9)
-    cursor.innerHTML = `<path stroke="var(--muted)" d="M${pos} 0V${height}"/>` +
-      names.map((s, i) => `<text x="${tx}" y="${12 + i * 16}" text-anchor="${right ? 'start' : 'end'}">${s}</text>`).join('')
-  }
-  return { left, top, width, height, inspect }
 }

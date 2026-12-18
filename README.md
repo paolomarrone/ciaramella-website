@@ -30,7 +30,10 @@ Drag a knob up to increase its value or down to decrease it. Hold Shift for fine
 Use the play button beside a knob to sweep its range.
 
 Zoom a plot with Ctrl + wheel or the zoom buttons. Drag to pan.
-Double-click to resume automatic scaling.
+Double-click to resume automatic scaling. In Spectrum, toggle **Log** to
+spread out the low frequencies. The linear view includes DC.
+
+Signal plots use [canvasPlot.js](https://github.com/sdangelo/canvasPlot.js) by Stefano D’Angelo.
 
 ## Keyboard
 

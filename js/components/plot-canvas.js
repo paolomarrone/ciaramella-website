@@ -1,0 +1,164 @@
+import canvasPlot from '../vendor/canvasPlot.js'
+import { testTone } from '../analysis.js'
+import { axis, sampleIndex } from '../plot.js'
+
+function label(n) {
+  return Math.abs(n) > 0 && Math.abs(n) < 0.001 ? n.toExponential(1) : +n.toPrecision(4)
+}
+
+function ticks(start, end, count, minStep = 0) {
+  const step = Math.max(minStep, (end - start) / Math.max(1, count))
+  const base = 10 ** Math.floor(Math.log10(step))
+  const interval = base * [1, 2, 5, 10].find(n => n * base >= step)
+  const values = []
+  const first = Math.ceil(start / interval)
+  for (let i = 0; i <= count + 1; ++i) {
+    const value = (first + i) * interval
+    if (value > end) break
+    values.push(value)
+  }
+  return values
+}
+
+function grid(ctx, map, scale, log, unit, width, height) {
+  const { min: from, max: to } = map.xRange
+  const { min: low, max: high } = map.yRange
+  const rows = ticks(low, high, height / 26)
+  const cols = log && to / from >= 10
+    ? [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(v => v >= from && v <= to)
+    : ticks(from, to, width / 48, scale.minStep)
+  const p = {}
+  ctx.beginPath()
+  ctx.setLineDash([3, 3])
+  ctx.textAlign = 'right'
+  for (const v of rows) {
+    map.mapPoint(from, v, p)
+    ctx.moveTo(0, p.y)
+    ctx.lineTo(width, p.y)
+    ctx.fillText(label(v) + (v === rows.at(-1) ? unit : ''), -8, p.y + 4, 47)
+  }
+  ctx.textAlign = 'center'
+  let previous = -Infinity
+  map.mapPoint(cols.at(-1), low, p)
+  const right = p.x
+  for (const v of cols) {
+    map.mapPoint(v, low, p)
+    ctx.moveTo(p.x, 0)
+    ctx.lineTo(p.x, height)
+    if (p.x !== right && (p.x - previous < 34 || right - p.x < 46)) continue
+    const name = scale.unit === ' Hz' && v >= 1000 ? label(v / 1000) + 'k' : label(v)
+    ctx.fillText(name + (p.x === right ? scale.unit : ''), p.x, height + 20, 48)
+    previous = p.x
+  }
+  ctx.stroke()
+  ctx.setLineDash([])
+}
+
+function fill(ctx, points, start, end, width, height, color) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, width, height)
+  ctx.clip()
+  ctx.beginPath()
+  ctx.moveTo(points.x[start], height)
+  for (let i = start; i <= end; ++i) ctx.lineTo(points.x[i], points.y[i])
+  ctx.lineTo(points.x[end], height)
+  ctx.fillStyle = color
+  ctx.globalAlpha = 0.07
+  ctx.fill()
+  ctx.restore()
+}
+
+function context(canvas, width, height) {
+  const ratio = window.devicePixelRatio || 1
+  const w = Math.round(width * ratio), h = Math.round(height * ratio)
+  if (canvas.width !== w) canvas.width = w
+  if (canvas.height !== h) canvas.height = h
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(w / width, 0, 0, h / height, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+  return ctx
+}
+
+// The sample positions and drawing buffers stay the same as the knobs move.
+export function plotCanvas(surface, view, samples) {
+  const canvas = surface.querySelector('canvas')
+  const cursor = surface.querySelector('.cursor')
+  const spectrum = view === 'spectrum'
+  const db = view === 'frequency' || view === 'level' || view === 'burst'
+  const unit = spectrum ? ' dBFS' : db ? ' dB' : ''
+  const scale = axis(view, samples.length - 1)
+  const x = Float64Array.from(samples, (_, i) => scale.value(i))
+  const tone = view === 'tone' && x.map((_, i) => testTone(i))
+  const curve = Object.create(canvasPlot.curve)
+  curve.init({ x, y: samples })
+  const drawer = Object.create(canvasPlot.curveDrawerLinear)
+  const area = Object.create(canvasPlot.area)
+  area.init({ x: 0, y: 0 })
+  const left = 55, top = 11
+
+  return function draw(series, [first, last, low, high], logBins) {
+    const width = surface.clientWidth - left - 25
+    const height = surface.clientHeight - top - 26
+    if (width <= 0 || height <= 0) return
+    const style = getComputedStyle(surface)
+    const color = key => style.getPropertyValue('--' + key).trim()
+    const ctx = context(canvas, surface.clientWidth, surface.clientHeight)
+    ctx.translate(left, top)
+    ctx.font = style.font
+    ctx.strokeStyle = color('line')
+    ctx.fillStyle = color('muted')
+
+    const log = view === 'frequency' || logBins
+    const map = Object.create(log ? canvasPlot.mapSemiLogX : canvasPlot.mapLinear)
+    map.init({ min: scale.value(first), max: scale.value(last) }, { min: low, max: high })
+    // mapSemiLogX shifts both axes by half a pixel.
+    area.p.x = area.p.y = log ? 0.5 : 0
+    area.width = width
+    area.height = height
+    area.update()
+    map.update(area)
+    grid(ctx, map, scale, log, unit, width, height)
+
+    // Keep the entire stroke visible for signals right on a boundary.
+    area.p.x = 0
+    area.p.y = -2
+    area.height += 4
+    area.update()
+    const start = Math.floor(first), end = Math.ceil(last)
+    function trace(y, stroke, weight) {
+      curve.samples.y = y
+      curve.lineStyle = stroke
+      curve.lineWidth = weight
+      curve.updatePart(map, start, end - start + 1)
+      curve.drawPart(ctx, area, drawer, start, end)
+    }
+    if (tone) {
+      ctx.setLineDash([4, 4])
+      trace(tone, color('muted'), 1)
+      ctx.setLineDash([])
+    }
+    series.forEach((s, channel) => {
+      trace(s, color(['accent', 'second', 'third'][channel % 3]), spectrum ? 1.25 : 2.4)
+    })
+    if (series.length === 1 && db)
+      fill(ctx, curve.mSamples, start, end, width, height, curve.lineStyle)
+
+    cursor.hidden = true
+    function inspect(t) {
+      cursor.hidden = t == null
+      if (cursor.hidden) return
+      const index = sampleIndex(view, series, first, last, t, width, logBins)
+      const pos = curve.mSamples.x[index]
+      const prefix = view === 'samples' || view === 'impulse' ? 'n = ' : view === 'transfer' ? 'x = ' : ''
+      const value = prefix + (spectrum ? Math.round(x[index]) : label(x[index])) + scale.unit
+      const levels = series.map((s, i) => (series.length > 1 ? i + 1 + ' · ' : '') + label(s[index]) + unit)
+      cursor.classList.toggle('right', pos > width / 2)
+      cursor.style.left = left + pos + 'px'
+      cursor.style.top = top + 'px'
+      cursor.style.height = height + 'px'
+      cursor.textContent = [value, ...levels].join('\n')
+    }
+    return { left, top, width, height, inspect }
+  }
+}

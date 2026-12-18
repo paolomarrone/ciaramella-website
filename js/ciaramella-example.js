@@ -49,7 +49,8 @@ template.innerHTML = `
         <div class="head">
           <div class="views" role="group" aria-label="Output view"></div>
           <select class="plot-select" aria-label="Output view"></select>
-          <div class="plot-tools" role="group" aria-label="Plot zoom" hidden>
+          <div class="plot-tools" role="group" aria-label="Plot controls" hidden>
+            <button class="log-scale" title="Logarithmic frequency scale" aria-label="Logarithmic frequency scale" aria-pressed="false" hidden>Log</button>
             <button class="zoom-out" title="Zoom out" aria-label="Zoom out of plot">−</button>
             <button class="auto-scale" title="Fit plot and follow changes" aria-label="Fit plot">${icon('fit', 14)}</button>
             <button class="zoom-in" title="Zoom in · Ctrl + wheel" aria-label="Zoom into plot">+</button>
@@ -58,7 +59,10 @@ template.innerHTML = `
         </div>
         <div class="display" part="display">
           <ciaramella-graph hidden></ciaramella-graph>
-          <svg class="graph" role="img"></svg>
+          <div class="graph" role="img">
+            <canvas></canvas>
+            <div class="cursor" hidden></div>
+          </div>
           <pre class="generated" tabindex="0" hidden></pre>
           <div class="legend"></div>
         </div>
@@ -143,6 +147,7 @@ class CiaramellaExample extends HTMLElement {
     this.$('.open').addEventListener('click', () => stop(this))
     this.plot = plotView(this.shadowRoot)
     this.resize = new ResizeObserver(this.plot.paint)
+    this.theme = new MutationObserver(this.plot.paint)
     this.visible = new IntersectionObserver(entries => {
       if (entries.some(item => item.isIntersecting)) {
         this.visible.disconnect()
@@ -153,6 +158,7 @@ class CiaramellaExample extends HTMLElement {
 
   connectedCallback() {
     this.resize.observe(this.$('.graph'))
+    this.theme.observe(document.documentElement, { attributeFilter: ['data-theme'] })
     if (this.project) return this.refresh()
     if (this.studio) return
     const id = this.getAttribute('example')
@@ -172,6 +178,7 @@ class CiaramellaExample extends HTMLElement {
     this.pending = false
     this.pauseParameters?.()
     this.resize.disconnect()
+    this.theme.disconnect()
     this.visible.disconnect()
     this.plot.clear()
   }

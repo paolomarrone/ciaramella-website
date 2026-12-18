@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spectrum } from '../js/spectrum.js'
 import { measure, rate } from '../js/analysis.js'
-import { bounds } from '../js/plot.js'
+import { bounds, logRange, sampleIndex, zoomX } from '../js/plot.js'
 import { graphs } from '../js/compiler.js'
 import { examples } from '../js/catalog.js'
 
@@ -47,4 +47,44 @@ test('the saw spectrum follows tuning, PolyBLEP and enable', () => {
   const alias = bin(rate - 9 * hz)
   assert.ok(plain[alias] > -30 && clean[alias] < -96)
   assert.ok(run({ enable: 0 }).every(db => Number.isFinite(db) && db < -120))
+})
+
+test('log scale starts after DC and keeps the bin under the zoom focus', () => {
+  const bins = new Float32Array(4097)
+  const linear = bounds('spectrum', [bins])
+  const log = logRange(linear)
+  assert.equal(linear[0], 0)
+  assert.equal(log[0], 1)
+  assert.deepEqual(linear.slice(1), log.slice(1))
+  assert.deepEqual(logRange([0, 4, -96, 0]), [1, 5, -96, 0])
+  assert.deepEqual(logRange([20, 200, -96, 0]), [20, 200, -96, 0])
+  const center = (a, b) => sampleIndex('spectrum', [bins], a, b, 0.5, 800, true)
+  assert.equal(center(1, 4096), 64)
+  const [a, b] = zoomX(1, 4096, 4096, 0.5, 0.5, 0, true)
+  assert.equal(center(a, b), 64)
+  assert.deepEqual(zoomX(a, b, 4096, 3, 0.5, 0, true), [1, 4096])
+})
+
+test('the spectrum cursor finds peaks on either channel without crossing zoom bounds', () => {
+  const left = new Float32Array(4097).fill(-120)
+  const right = left.slice()
+  left[2048] = -12
+  right[2050] = -3
+  const peak = (t, first, last, log) => sampleIndex('spectrum', [left, right], first, last, t, 500, log)
+  assert.equal(peak(0.5, 0, 4096, false), 2050)
+  assert.equal(peak(11 / 12, 1, 4096, true), 2050)
+  assert.equal(peak(1, 1, 2048, true), 2048)
+})
+
+test('at maximum zoom the visible bins stay put, even on a logarithmic axis', () => {
+  for (const log of [false, true]) {
+    const start = log ? 1 : 0
+    const zoom = ([a, b], pan = 0) => zoomX(a, b, 4096, 0.5, 0.5, pan, log)
+    let range = [start, 4096]
+    for (let i = 0; i < 20; ++i) range = zoom(range)
+    assert.equal(range[1], range[0] + 4)
+    assert.deepEqual(zoom(range), range)
+    assert.equal(zoom(range, 1000)[0], start)
+    assert.equal(zoom(range, -1000)[1], 4096)
+  }
 })
