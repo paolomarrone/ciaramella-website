@@ -20,8 +20,8 @@ export function filterDemo(root) {
   const pointer = root.querySelector('.demo-pointer')
   const generated = example.$('.generated')
   const audio = example.$('.audio')
-  const dial = example.$('.dial')
-  const range = dial.querySelector('input')
+  const animate = example.$('.parameter button')
+  const range = example.$('.dial input')
   const source = example.project.code
   const initial = example.project.values.a
   const output = 'y = lp'
@@ -34,6 +34,7 @@ export function filterDemo(root) {
   let autoplay = !reduced.matches
   let visible = false
   let playing = false
+  let sweeping = false
 
   function center(element) {
     const box = element.getBoundingClientRect()
@@ -90,15 +91,26 @@ export function filterDemo(root) {
     ]
   }
 
-  function drag(from, to, duration) {
-    return [duration, t => {
-      const value = from + (to - from) * ease(t)
-      const [left, top] = center(dial)
-      range.valueAsNumber = value
-      range.oninput()
-      const travel = dial.offsetHeight * Math.PI * 270 / 360
-      point(left, top - (value - initial) * travel)
-    }]
+  function runKnob(on) {
+    if (animate.getAttribute('aria-pressed') !== String(on)) animate.click()
+  }
+
+  function resetKnob() {
+    range.valueAsNumber = initial
+    range.oninput()
+  }
+
+  function sweep(on) {
+    return [
+      move(() => animate), press(true),
+      [0, () => {
+        sweeping = on
+        runKnob(on)
+        // The knob has its own animation clock. Restore the exact starting value.
+        if (!on) resetKnob()
+      }],
+      [180], press(false)
+    ]
   }
 
   function view(key) {
@@ -113,10 +125,9 @@ export function filterDemo(root) {
   // [duration in ms, draw]. Zero runs once. A missing draw is a pause.
   const steps = [
     [800], ...edit('x - lp'), [650],
-    move(() => dial), press(true),
-    drag(initial, 0.62, 1150), drag(0.62, 0.025, 1500), drag(0.025, initial, 650),
-    press(false), [400],
-    ...view('graph'), [2050],
+    ...sweep(true), [1100],
+    ...view('graph'), [3500],
+    ...sweep(false), [400],
     ...view('code'),
     [0, () => {
       generated.scrollTop = 0
@@ -132,7 +143,9 @@ export function filterDemo(root) {
 
   function update() {
     cancelAnimationFrame(frame)
-    if (playing && visible && !document.hidden) {
+    const running = playing && visible && !document.hidden
+    if (sweeping) runKnob(running)
+    if (running) {
       last = performance.now()
       frame = requestAnimationFrame(tick)
     }
@@ -144,6 +157,8 @@ export function filterDemo(root) {
     autoplay = false
     if (step == null) return
     playing = false
+    if (sweeping) runKnob(false)
+    sweeping = false
     pointer.hidden = true
     pointer.classList.remove('down')
     example.renderCode(example.project.code)
@@ -166,24 +181,31 @@ export function filterDemo(root) {
       elapsed -= ms
       step++
     }
-    if (step === steps.length) finish()
-    else frame = requestAnimationFrame(tick)
+    if (step === steps.length) rewind()
+    frame = requestAnimationFrame(tick)
+  }
+
+  // The last edit already restored the lowpass. Keep the audio and plot running.
+  function rewind() {
+    step = elapsed = progress = 0
+    fromX = fromY = undefined
+    expression.part.remove('match')
+    statement = null
+    generated.replaceChildren()
+    toggle.style.removeProperty('--progress')
   }
 
   function start() {
     if (!autoplay) {
       example.view = 'frequency'
       example.plot.clear()
-      range.valueAsNumber = initial
-      range.oninput()
+      resetKnob()
       showFilter('lp')
     }
     autoplay = false
     playing = true
-    step = elapsed = progress = 0
-    fromX = fromY = undefined
     expression = markOutput()
-    expression.part.remove('match')
+    rewind()
     update()
   }
 
@@ -200,6 +222,10 @@ export function filterDemo(root) {
     // Let a swipe scroll the page. A tap still fires click.
     if (e.type === 'pointerdown' && e.pointerType === 'touch' && e.isPrimary &&
         !path[0].closest('.dial, .sheet, .generated')) return
+    if (path.includes(animate)) {
+      if (!e.isTrusted) return
+      sweeping = false
+    }
     finish()
   }
   for (const event of ['pointerdown', 'focusin', 'click', 'change'])

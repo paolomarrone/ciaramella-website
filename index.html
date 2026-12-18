@@ -31,7 +31,7 @@
     <button class="demo-toggle" hidden></button>
     <a href="learn.html#feedback" aria-label="How it works">How it works <span data-icon="arrow"></span></a>
   </div>
-  <ciaramella-example entry="filter" controls="a" values="a=0.1" ranges="a=0.001:1:0.001" input="sky-guide" plot="frequency">
+  <ciaramella-example entry="filter" controls="a" values="a=0.1" ranges="a=0.001:0.5:0.001" input="sky-guide" plot="frequency">
 y = filter(x, a) {
     prev = delay1(lp)
     lp = prev + a * (x - prev)
