@@ -43,14 +43,13 @@ Use Cmd on macOS.
 
 Open [Three RC stages](http://127.0.0.1:8000/webide.html#example=rc_lowpass3).
 Click a block to open it in place. Click its title to fold it back up.
-Choose **then** or **else** to inspect a branch. Click a box marked **‹** to trace
-its inputs or an operator to inspect its signals. Drag to pan. Zoom with
-Ctrl + wheel or the zoom buttons.
+Choose **then** or **else** to inspect a branch. Click a node to highlight its
+connections. Double-click or double-tap it to trace its inputs. Drag to pan.
+Zoom with Ctrl + wheel or the zoom buttons.
 
 **Blocks** preserves the call hierarchy. **Flat** expands calls.
 **Pre-optimization** shows how the compiler initializes state (**Init**) and
-computes each sample (**Process**). **Optimized** shows the result of the
-selected passes, including execution order and control dependencies.
+computes each sample (**Process**). **Optimized** shows the result of the selected passes.
 
 ## Embed a runnable block
 

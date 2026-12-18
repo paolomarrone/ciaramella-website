@@ -166,8 +166,9 @@ test('opening a four-port adaptor connects every pin before tracing an output', 
     assert.equal(frame.outputs.length, 5)
     for (const port of [...frame.inputs, ...frame.outputs])
       assert.ok(Number.isFinite(port.end), port.name)
-    const resistance = items.find(n => n.label === 'R0')
-    const trace = overview(items, resistance.id, call)
+    const terminal = child.nodes.find(n => n.kind === 'output' && n.label === 'R0')
+    assert.equal(terminal.traceId, items.find(n => n.label === 'R0').id)
+    const trace = overview(items, terminal.traceId, call)
     assert.ok(trace.nodes.length < child.nodes.length)
   }
 })

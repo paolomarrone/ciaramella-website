@@ -137,8 +137,8 @@ console.log(optimized.process.schedule)</pre>
     <article id="execution">
       <h2>Execution model</h2>
       <p>Zampogna computes a static schedule. It can share common expressions within one branch and rate. Expressions that depend only on controls run on changes, outside the audio loop.</p>
-      <p>In the <a href="webide.html#example=rc_lowpass3">Playground graph</a>, <strong>Blocks</strong> lets you open one call at a time. <strong>Flat</strong> expands all calls.</p>
-      <p><strong>Pre-optimization</strong> splits the computation into two graphs. <strong>Init</strong> computes initial values for delays and controls. <strong>Process</strong> computes each sample and updates the state. In <strong>Optimized</strong>, select a node to see its execution order and control dependencies.</p>
+      <p>In the <a href="webide.html#example=rc_lowpass3">Playground graph</a>, <strong>Blocks</strong> lets you open one call at a time. <strong>Flat</strong> expands all calls. Double-click or double-tap a node to trace its inputs.</p>
+      <p><strong>Pre-optimization</strong> splits the computation into two graphs. <strong>Init</strong> computes initial values for delays and controls. <strong>Process</strong> computes each sample and updates the state. <strong>Optimized</strong> shows both graphs after optimization.</p>
       <p>Include <code>amp.h</code> and link with <code>amp.c</code> from the <a href="#api">example above</a>. Initialize the instance once and update controls between buffers.</p>
       <pre>amp gain;
 amp_init(&amp;gain);

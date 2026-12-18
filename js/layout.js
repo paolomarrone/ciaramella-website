@@ -154,7 +154,7 @@ export function layout(items, focus, depth = Infinity, caller) {
     for (const n of visible) {
       if (n.inlet != null) n.rank = left
       if (n.outlet == null || !n.rank) continue
-      const terminal = { id: 'out' + n.id, kind: 'output', label: n.label, rate: n.rate,
+      const terminal = { id: 'out' + n.id, traceId: n.id, kind: 'output', label: n.label, rate: n.rate,
         outlet: n.outlet, inputs: [{ ...n.outputs[0] }], outputs: [], links: [] }
       n.kind = 'var'
       delete n.outlet

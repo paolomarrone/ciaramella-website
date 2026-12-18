@@ -1,4 +1,4 @@
-const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
 function text(x, y, label, cls = '', anchor = 'middle') {
   return `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}" dy=".35em">${escape(label)}</text>`
@@ -147,8 +147,7 @@ function body(n) {
       if (p.literal) svg += text(18 + 7 * p.name.length, p.dy, p.literal, 'literal', 'start')
     }
     for (const p of outputs) svg += text(w - 11, p.dy, p.name, 'pin', 'end')
-    if (n.hidden) svg += `<g data-fixed tabindex="0" role="button"><rect x="4" y="${h - 26}" width="${w - 8}" height="22" rx="4"/>
-      ${text(11, h - 15, '+' + n.hidden + ' fixed', 'literal', 'start')}</g>`
+    if (n.hidden) svg += text(11, h - 15, '+' + n.hidden + ' fixed', 'literal', 'start')
     if (kind === 'branch') n.links.forEach(({ title }, i) => {
       const left = 5 + i * (x - 3)
       svg += `<g data-arm="${i}" tabindex="0" role="button"><rect x="${left}" y="${h - 30}" width="${x - 7}" height="24" rx="5"/>
@@ -176,8 +175,8 @@ function node(n, i) {
   for (const p of n.outputs) {
     if (p.connected) pins += `<circle class="outlet ${p.rate || 'unknown'}" cx="${w}" cy="${p.dy}" r="3.3"><title>${escape(p.name || p.label)}</title></circle>`
   }
-  return `<g transform="translate(${x},${y})" class="node ${kind} ${rate || ''} ${n.inside ? 'opened' : ''}" data-node="${i}" tabindex="0" role="button">
-    <title>${escape(title)}</title>${body(n)}${pins}</g>`
+  return `<g transform="translate(${x},${y})" class="node ${kind} ${rate || ''} ${n.inside ? 'opened' : ''}"
+    data-node="${i}" tabindex="0" role="button" aria-label="${escape(title)}">${body(n)}${pins}</g>`
 }
 
 export function svg({ nodes, edges }) {

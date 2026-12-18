@@ -104,7 +104,6 @@ export function diagram(model, { stage = 'blocks', phase = 'process', instance =
   })
   const prepared = snapshot.prepared.process.rates
   const rates = blocks ? blockRates(model, instance, prepared) : graph.rates || prepared
-  const order = new Map(graph.schedule?.map((id, i) => [id, i + 1]))
   const inputs = new Set(graph.inputs)
   const outputs = new Set(graph.outputs)
   const process = init && producers(pair.process.nodes)
@@ -146,8 +145,7 @@ export function diagram(model, { stage = 'blocks', phase = 'process', instance =
     const control = input && (!blocks || instance === 1) && Object.hasOwn(values, n.name)
     const rate = rates[s] || (control ? 'control' : undefined)
     const item = {
-      id: n.id, raw: n, label: label(n), rate, order: order.get(n.id),
-      controls: graph.controls?.[n.id],
+      id: n.id, raw: n, label: label(n), rate,
       kind: input ? 'input' : output ? 'output' : n.op === 'DELAY1_EXPR' ? 'delay'
         : n.op === 'NUMBER' || n.op === 'SAMPLERATE' ? 'value' : n.op === 'VAR' ? 'var' : 'op',
       inputs: n.inputs.map(s => port(s)), outputs: n.outputs.map(s => port(s, names.get(s))),

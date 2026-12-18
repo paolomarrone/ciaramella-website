@@ -30,7 +30,6 @@ template.innerHTML = `
     <div class="canvas">
       <svg class="sheet" xmlns="http://www.w3.org/2000/svg" aria-label="Signal flow, left to right"><g></g></svg>
       <div class="empty" hidden>No state to initialize</div>
-      <div class="detail" hidden><span></span><button class="trace">Trace</button>${button('close', 'Dismiss details')}</div>
     </div>
     <div class="tools">
       <span class="audio">Audio</span><span class="control">Control</span><span class="memory">Feedback</span>
@@ -39,26 +38,6 @@ template.innerHTML = `
       </div>
     </div>
   </div>`
-
-function describe(n, model) {
-  const parts = [n.label]
-  const origin = model.flat.instances[n.raw?.instance]
-  if (origin && n.raw.instance > 1) {
-    const name = model.definitions[origin.definition].name || 'branch'
-    parts.push(name + ' [' + n.raw.instance + ']')
-  }
-  if (n.raw) parts.push('#' + n.id)
-  if (n.rate) parts.push(n.rate)
-  if (n.order) parts.push('step ' + n.order)
-  if (n.controls?.length) parts.push('controls ' + n.controls.join(', '))
-  for (const [s, arm] of n.raw?.guards || []) parts.push((arm ? 'else' : 'then') + ' s' + s)
-  if (n.inputs.length) {
-    const names = n.inputs.map(p => (p.name ? p.name + ' = ' : '') + (p.literal || p.label + ' (s' + p.signal + ')'))
-    parts.push('in ' + names.join(', '))
-  }
-  if (n.outputs.length) parts.push('out ' + n.outputs.map(p => 's' + p.signal).join(', '))
-  return parts.join(' · ')
-}
 
 class CiaramellaGraph extends HTMLElement {
   constructor() {
@@ -86,8 +65,6 @@ class CiaramellaGraph extends HTMLElement {
     $('.root').onchange = e => this.showOutputs(false, e.target.value)
     $('.scope').onclick = () => this.showOutputs(!this.view.all)
     $('.back').onclick = () => this.back(this.path.length - 2)
-    $('.trace').onclick = () => this.trace(this.selected, this.selectedLevel)
-    $('.close').onclick = () => this.select(null)
     $('.fit').onclick = () => this.fit()
     $('.plus').onclick = () => this.zoom(1.3)
     $('.minus').onclick = () => this.zoom(1 / 1.3)
@@ -111,14 +88,15 @@ class CiaramellaGraph extends HTMLElement {
     this.sheet.onkeydown = e => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
-        this.activate(e.target, true)
+        this.activate(e.target, e)
       }
     }
     gestures(this.sheet, {
       tap: (e, target) => {
-        if (this.sheet.contains(target)) this.activate(target)
+        if (this.sheet.contains(target)) this.activate(target, e)
       },
       move: (center, dx, dy, factor) => {
+        this.lastTap = null
         if (!this.scale) return
         this.manual = true
         this.x += dx
@@ -141,7 +119,7 @@ class CiaramellaGraph extends HTMLElement {
       const row = document.createElement('div')
       row.className = 'stages'
       row.innerHTML = icon('graph', 16)
-      const hints = ['Show block calls', 'Expand all calls', 'Init and process graphs before optimization', 'Show schedule and optimizations']
+      const hints = ['Show block calls', 'Expand all calls', 'Init and process graphs before optimization', 'Show optimized init and process graphs']
       for (const option of this.stage.options) {
         const tab = document.createElement('button')
         tab.textContent = option.text
@@ -176,6 +154,7 @@ class CiaramellaGraph extends HTMLElement {
     this.layers = []
     this.path = []
     this.controls = []
+    this.lastTap = null
     this.selected = null
     this.drawing.replaceChildren()
     this.$('.panel').hidden = true
@@ -235,11 +214,6 @@ class CiaramellaGraph extends HTMLElement {
       animateCalls(this.drawing, before, layers, this.camera(), this.layers)
   }
 
-  trace(n, level) {
-    const { instance, parent, caller, output } = this.path[level]
-    this.enter(level, { instance, parent, caller, output, focus: n.id, title: n.label + ' #' + n.id })
-  }
-
   showOutputs(all, output = this.view.output) {
     while (this.view.focus != null) this.path.pop()
     this.view.output = output
@@ -247,40 +221,45 @@ class CiaramellaGraph extends HTMLElement {
     this.render()
   }
 
-  activate(target, keyboard = false) {
+  activate(target, event) {
+    const keyboard = event.type === 'keydown'
+    const last = this.lastTap
+    this.lastTap = null
     const el = target.closest('[data-node]')
     if (!el) return this.select(null)
     const group = el.closest('[data-layer]')
     const layer = group.dataset.layer
     const { scene, level } = this.layers[layer]
     const n = scene.nodes[el.dataset.node]
+    const focus = n.traceId ?? n.id
     const arm = target.closest('[data-arm]')
     const child = arm ? n.links[arm.dataset.arm] : n.kind === 'block' && n.links[0]
-    if (n.prefix) this.trace(n, level)
-    else if (n.inside && (!arm || child.instance === n.inside.instance)) this.back(level)
-    else if (child?.instance >= 0 && !target.closest('[data-fixed]')) {
+    if (n.inside && (!arm || child.instance === n.inside.instance)) this.back(level)
+    else if (child?.instance >= 0) {
       const caller = this.path[level].base.items.find(item => item.id === n.id)
       this.enter(level, { ...child, parent: level, caller })
-    } else return this.select(n === this.selected ? null : n, level, group)
+    } else {
+      const follow = keyboard || (last?.node === n && event.timeStamp - last.time < 400)
+      const traceable = (n.prefix || n.inputs.length) && focus !== scene.focus
+      if (!follow) this.lastTap = { node: n, time: event.timeStamp }
+      if (!follow || !traceable)
+        return this.select(n === this.selected ? null : n, group)
+      const { instance, parent, caller, output } = this.path[level]
+      this.enter(level, { instance, parent, caller, output, focus, title: n.label + ' #' + focus })
+    }
 
     if (keyboard) {
-      const index = this.layers[layer].scene.nodes.findIndex(node => node.id === n.id)
+      const index = this.layers[layer].scene.nodes.findIndex(node => node.id === focus)
       const next = this.drawing.children[layer].querySelector(`[data-node="${index}"]`)
       next?.focus({ preventScroll: true })
     }
   }
 
-  select(n, level, group) {
+  select(n, group) {
     this.selected = n
-    this.selectedLevel = level
-    this.$('.detail').hidden = !n
     this.drawing.querySelector('.selected')?.classList.remove('selected')
     if (!n) return
     group.classList.add('selected')
-    const details = this.$('.detail span')
-    details.textContent = describe(n, this.model)
-    details.scrollTop = 0
-    this.$('.trace').hidden = !n.inputs.length || n.id === this.path[level].focus
     const id = String(n.id)
     const nodes = this.layers[group.dataset.layer].scene.nodes
     for (const el of group.querySelectorAll('[data-node],[data-from]')) {
@@ -348,12 +327,13 @@ class CiaramellaGraph extends HTMLElement {
     const { nodes } = this.scene
     const scope = this.$('.scope')
     scope.hidden = !all && start == null && !nodes.some(n => n.prefix) && nodes.length >= items.length
-    scope.textContent = all && focus == null ? 'Trace' : 'Show all'
+    scope.textContent = all && focus == null ? 'Overview' : 'Show all'
     this.$('.back').hidden = this.path.length < 2
     const title = this.$('strong')
     title.textContent = title.title = this.path.map(t => t.title).join(' / ')
     this.$('.empty').hidden = !!nodes.length
-    this.select(null)
+    this.lastTap = null
+    this.selected = null
     this.compose()
     this.controls = [...this.drawing.querySelectorAll('.reading')].map(el => {
       const { scene } = this.layers[el.closest('[data-layer]').dataset.layer]
