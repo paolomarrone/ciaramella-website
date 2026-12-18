@@ -1,7 +1,8 @@
 import { examples } from './catalog.js'
 import './components/graph-view.js'
 import { graphs, diagnostic } from './compiler.js'
-import { loops, play, stop, change, switchProgram } from './audio.js'
+import { play, stop, change, switchProgram } from './audio.js'
+import { fillLoops, loops } from './loops.js'
 import { measure, plotOptions, titles } from './plot.js'
 import { plotView } from './components/plot-view.js'
 import { parameters } from './components/parameters.js'
@@ -119,17 +120,19 @@ class CiaramellaExample extends HTMLElement {
       this.timer = setTimeout(() => this.refresh(), 260)
     }
     this.$('.play').onclick = () => {
-      if (this.isPlaying) stop(this)
-      else play(this, this.program, this.project.input, this.$('.upload').files[0]).catch(e => this.error(e.message || String(e)))
+      if (this.isPlaying) return stop(this)
+      this.error('')
+      play(this, this.program, this.project.input, this.$('.upload').files[0]).catch(e => this.error(e.message || String(e)))
     }
     const input = this.$('.input')
-    for (const [key, [title]] of Object.entries(loops)) input.add(new Option(title, key))
+    if (this.studio) input.append(new Option('Audio file…', 'file'), new Option('Microphone', 'mic'))
+    fillLoops(input)
     input.onchange = () => {
       const wasPlaying = this.isPlaying
       stop(this)
       this.project.input = input.value
       this.$('.choose').hidden = input.value !== 'file'
-      if (wasPlaying && Object.hasOwn(loops, input.value)) this.$('.play').click()
+      if (wasPlaying && loops.has(input.value)) this.$('.play').click()
       this.notify('input')
     }
     this.$('.choose').onclick = () => this.$('.upload').click()
@@ -151,11 +154,7 @@ class CiaramellaExample extends HTMLElement {
   connectedCallback() {
     this.resize.observe(this.$('.graph'))
     if (this.project) return this.refresh()
-    if (this.studio) {
-      this.$('.input').add(new Option('Audio file…', 'file'))
-      this.$('.input').add(new Option('Microphone', 'mic'))
-      return
-    }
+    if (this.studio) return
     const id = this.getAttribute('example')
     if (id && !Object.hasOwn(examples, id)) {
       this.error('Unknown example: ' + id)
@@ -193,7 +192,10 @@ class CiaramellaExample extends HTMLElement {
     this.$('.generated').textContent = ''
     this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
     this.renderCode(this.project.code)
-    this.$('.input').value = this.project.input || 'drums'
+    const input = this.$('.input')
+    input.value = this.project.input
+    if (!input.value) input.value = defaults.input
+    this.project.input = input.value
     this.$('.choose').hidden = this.project.input !== 'file'
     this.playing = false
     this.pauseParameters = parameters(this.$('.params'), this.project,

@@ -1,10 +1,5 @@
 import { sources } from './vendor/examples.js'
-
-export const loops = {
-  drums: ['Drums', 'drum'], bass: ['Bass', 'bass'], arp: ['Arpeggio', 'trance-arp'],
-  beat: ['Disco beat', 'disco-beat'], synth: ['Synth', 'saurus'],
-  metal: ['Metal', 'short-metal'], bounce: ['Bounce', 'bouncy-drum']
-}
+import { loops } from './loops.js'
 
 const buffers = new Map()
 let active
@@ -50,22 +45,18 @@ async function inputSource(session, input, file) {
     session.stream = stream
     return ctx.createMediaStreamSource(stream)
   }
-  const channels = session.program.inputs
-  const key = input + ':' + channels
-  let buffer = buffers.get(key)
+  let buffer = buffers.get(input)
   if (input === 'file') {
     if (!file) throw new Error('Choose an audio file first.')
     buffer = await ctx.decodeAudioData(await file.arrayBuffer())
   } else if (!buffer) {
-    const url = new URL('../assets/audio/' + loops[input][1] + '.mp3', import.meta.url)
-    const response = await fetch(url)
+    const response = await fetch(loops.get(input).url)
     if (active !== session) return
     if (!response.ok) throw new Error('Could not load the audio loop.')
     buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-    // Drums and Bass are mono recordings stored on the left channel only.
-    if (channels === 2 && buffer.numberOfChannels === 2 && !buffer.getChannelData(1).some(Boolean))
-      buffer.copyToChannel(buffer.getChannelData(0), 1)
-    buffers.set(key, buffer)
+    if (active !== session) return
+    buffers.set(input, buffer)
+    if (buffers.size > 4) buffers.delete(buffers.keys().next().value)
   }
   if (active !== session) return
   const node = ctx.createBufferSource()

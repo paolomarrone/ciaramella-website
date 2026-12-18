@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { examples, groups } from '../js/catalog.js'
+import { loopGroups, loops } from '../js/loops.js'
 import { buildCommand, diagnostic, exportSettings, graphs, settings } from '../js/compiler.js'
 import { measure } from '../js/analysis.js'
 import { bounds, plotOptions, titles } from '../js/plot.js'
@@ -10,6 +11,7 @@ import { sources } from '../js/vendor/examples.js'
 function check(project) {
   const model = graphs(project)
   const program = model.processor()
+  if (program.inputs) assert.ok(loops.has(project.input), 'Missing audio input for ' + project.entry)
   const view = ['code', 'graph'].includes(project.plot) ? 'waveform' : project.plot
   const series = measure(program, view, project.values)
   assert.equal(series.length, program.outputs)
@@ -17,6 +19,15 @@ function check(project) {
   assert.ok(model.compile('C').some(file => file.name.endsWith('.c')))
   return program
 }
+
+test('the audio menu and credits cover each loop once', () => {
+  const tracks = Object.values(loopGroups).flat()
+  const files = readdirSync(new URL('../assets/audio/', import.meta.url)).filter(file => file.endsWith('.mp3'))
+  assert.deepEqual(tracks.map(track => track.id + '.mp3').sort(), files.sort())
+  for (const track of tracks) {
+    assert.ok(track.title && track.artist && track.source && track.license[0] && track.license[1], track.id)
+  }
+})
 
 test('the menu covers the snapshot and lists each entry once', () => {
   const projects = Object.values(groups).flat().map(id => examples[id])
@@ -51,7 +62,7 @@ for (const page of ['index', 'learn', 'library', 'reference']) {
         const [key, value] = pair.split('=')
         values[key] = Number(value)
       }
-      check({ code, entry: attr.entry, values, plot: attr.plot || 'frequency' })
+      check({ code, entry: attr.entry, input: attr.input, values, plot: attr.plot || 'frequency' })
     }
   })
 }

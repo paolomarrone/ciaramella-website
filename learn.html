@@ -22,7 +22,7 @@
     <article id="signals">
       <h2>Signals and arithmetic</h2>
       <p>Each sample enters <code>amp</code> as <code>x</code> and leaves as <code>y</code>. Multiply by a constant to change the amplitude. Press Play to hear a drum loop.</p>
-      <ciaramella-example entry="amp" plot="waveform">
+      <ciaramella-example entry="amp" input="drums-128" plot="waveform">
 y = amp(x) {
     y = 0.75 * x
 }
@@ -38,7 +38,7 @@ y = amp(x) {
     <article id="blocks">
       <h2>Reusable blocks</h2>
       <p>Both <code>lp1</code> calls share a cutoff but keep separate state. <code>dry_wet</code> blends the filtered signal with the input.</p>
-      <ciaramella-example entry="mellow" controls="fc,mix" values="fc=650,mix=0.8" ranges="fc=80:5000:1:Hz" plot="graph" input="arp">
+      <ciaramella-example entry="mellow" input="crumbling-castle" controls="fc,mix" values="fc=650,mix=0.8" ranges="fc=80:5000:1:Hz" plot="graph">
 include &lt;filters.crm&gt;
 
 y = mellow(x, fc, mix) {
@@ -56,7 +56,7 @@ y = dry_wet(dry, wet, mix) {
     <article id="feedback">
       <h2>State and feedback</h2>
       <p>A lowpass mixes the current input with the previous output. <code>delay1(y)</code> reads that output and <code>@y</code> gives it a starting value.</p>
-      <ciaramella-example entry="lowpass" controls="a" values="a=0.1" ranges="a=0.001:1:0.001">
+      <ciaramella-example entry="lowpass" input="sky-guide" controls="a" values="a=0.1" ranges="a=0.001:1:0.001">
 y = lowpass(x, a) {
     y = a * x + (1 - a) * delay1(y)
     @y = 0
@@ -67,7 +67,7 @@ y = lowpass(x, a) {
     <article id="outputs">
       <h2>Multiple outputs</h2>
       <p>A crossover splits the signal into low and high frequencies. Assign both outputs at once. Use <code>_</code> when you only need one.</p>
-      <ciaramella-example entry="split" controls="fc" values="fc=800" ranges="fc=30:8000:1:Hz">
+      <ciaramella-example entry="split" input="virrey-trefusis" controls="fc" values="fc=800" ranges="fc=30:8000:1:Hz">
 include &lt;filters.crm&gt;
 
 low, high = split(x, fc) {
@@ -80,7 +80,7 @@ low, high = split(x, fc) {
     <article id="conditions">
       <h2>Conditional execution</h2>
       <p>A tremolo varies the volume in a repeating pattern. When <code>enabled</code> is off, the signal passes through unchanged and the oscillator stops advancing.</p>
-      <ciaramella-example entry="tremolo" controls="enabled,rate" values="enabled=1,rate=4" ranges="enabled=0:1:1,rate=0.5:12:0.1:Hz" input="arp" plot="envelope">
+      <ciaramella-example entry="tremolo" input="the-boss" controls="enabled,rate" values="enabled=1,rate=4" ranges="enabled=0:1:1,rate=0.5:12:0.1:Hz" plot="envelope">
 include &lt;osc.crm&gt;
 
 y = tremolo(x, enabled, rate) {
@@ -103,7 +103,7 @@ y = tremolo(x, enabled, rate) {
     <article id="nonlinear">
       <h2>Nonlinear functions</h2>
       <p>Drive a signal through <code>tanh</code> to round off its peaks. Input/Output plots the result for inputs from −1 to +1.</p>
-      <ciaramella-example entry="drive" controls="amount" values="amount=2" ranges="amount=0.1:12:0.1" input="bass" plot="transfer">
+      <ciaramella-example entry="drive" input="bass" controls="amount" values="amount=2" ranges="amount=0.1:12:0.1" plot="transfer">
 y = drive(x, amount) {
     y = tanh(x * amount) / tanh(amount)
 }
@@ -135,7 +135,7 @@ y = voice(hz, attack) {
     <article id="generation">
       <h2>Code generation</h2>
       <p>The compiler can calculate a gain once per control change. Open C code and find the call to <code>powf</code> above the sample loop.</p>
-      <ciaramella-example entry="volume" controls="db" values="db=-6" ranges="db=-48:6:0.1:dB" plot="code">
+      <ciaramella-example entry="volume" input="korobeiniki" controls="db" values="db=-6" ranges="db=-48:6:0.1:dB" plot="code">
 y = volume(x, db) {
     y = x * pow(10, db / 20)
 }

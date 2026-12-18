@@ -42,6 +42,24 @@ function audio(t) {
   return { owner, loop, nodes }
 }
 
+test('switching loops while a download is pending starts only the latest choice', async t => {
+  const { owner, loop, nodes } = audio(t)
+  let finish
+  t.mock.method(globalThis, 'fetch', url => {
+    if (url.pathname.endsWith('/bass.mp3')) return new Promise(resolve => { finish = resolve })
+    return new Response()
+  })
+
+  const first = play(owner, low, 'bass')
+  await Promise.resolve()
+  await play(owner, high, 'drums')
+  finish(new Response())
+  await first
+  assert.equal(loop.starts, 1)
+  assert.equal(nodes.length, 1)
+  assert.equal(owner.playing, true)
+})
+
 test('switching filters keeps the loop and the controls in sync', async t => {
   const { owner, loop, nodes } = audio(t)
   await play(owner, low, 'file', new Blob())

@@ -411,7 +411,7 @@ const restored = restoreSession()
 const linked = linkedProject()
 if (linked) {
   const match = tabs.find(t => t.link === location.hash) || tabs.find(({ project }) =>
-    project.entry === linked.entry && project.code === linked.code &&
+    project.entry === linked.entry && project.code === linked.code && project.input === linked.input &&
     JSON.stringify(project.values) === JSON.stringify(linked.values))
   if (match) activate(match)
   else add(linked)
@@ -419,7 +419,7 @@ if (linked) {
 } else if (restored) activate(restored)
 else {
   add({
-    entry: 'lowpass', values: { a: 0.1 }, ranges: { a: [0.001, 1, 0.001] },
+    entry: 'lowpass', input: 'sky-guide', values: { a: 0.1 }, ranges: { a: [0.001, 1, 0.001] },
     code: 'y = lowpass(x, a) {\n    y = a * x + (1 - a) * delay1(y)\n    @y = 0\n}'
   })
 }

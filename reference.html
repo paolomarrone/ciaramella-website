@@ -59,7 +59,7 @@ y = mono(l, r) {
     <article id="state">
       <h2>Delay and reset</h2>
       <p><code>delay1(y)</code> returns the previous sample of <code>y</code>. Use <code>@y</code> to set the value it returns on the first sample after reset.</p>
-      <ciaramella-example entry="difference" plot="impulse" input="arp">
+      <ciaramella-example entry="difference" input="drums" plot="impulse">
 y = difference(x) {
     now = x
     y = now - delay1(now)

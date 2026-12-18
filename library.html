@@ -22,7 +22,7 @@
     <article id="filters">
       <h2>Filters</h2>
       <p>A highpass followed by a lowpass keeps the band between the two cutoffs. Set both frequencies in Hz, below half the sample rate. The quality factor <code>q</code> must be positive.</p>
-      <ciaramella-example entry="band" controls="low,high,q" values="low=300,high=3400,q=0.707" ranges="low=30:1000:1:Hz,high=1000:12000:1:Hz,q=0.2:3:0.001">
+      <ciaramella-example entry="band" input="vocal" controls="low,high,q" values="low=300,high=3400,q=0.707" ranges="low=30:1000:1:Hz,high=1000:12000:1:Hz,q=0.2:3:0.001">
 include &lt;filters.crm&gt;
 
 y = band(x, low, high, q) {
@@ -42,7 +42,7 @@ y = band(x, low, high, q) {
     <article id="eq">
       <h2>Equalizers</h2>
       <p>Shelves reach half the specified dB gain at <code>fc</code>. A peak reaches the full gain there.</p>
-      <ciaramella-example entry="bell" controls="fc,q,db" values="fc=1200,q=1,db=8" ranges="fc=30:12000:1:Hz,q=0.1:8:0.01,db=-18:18:0.1:dB">
+      <ciaramella-example entry="bell" input="william-tell" controls="fc,q,db" values="fc=1200,q=1,db=8" ranges="fc=30:12000:1:Hz,q=0.1:8:0.01,db=-18:18:0.1:dB">
 include &lt;eq.crm&gt;
 
 y = bell(x, fc, q, db) {
@@ -59,7 +59,7 @@ y = bell(x, fc, q, db) {
     <article id="iir">
       <h2>IIR sections</h2>
       <p>For a denominator of 1 + a₁ z⁻¹ + a₂ z⁻², pass the coefficients with their original signs. Keep the poles inside the unit circle.</p>
-      <ciaramella-example entry="pole" controls="a" values="a=0.8" ranges="a=0:0.999:0.001" plot="impulse">
+      <ciaramella-example entry="pole" input="summer-presto" controls="a" values="a=0.8" ranges="a=0:0.999:0.001" plot="impulse">
 include &lt;iir.crm&gt;
 
 y = pole(x, a) {
@@ -124,7 +124,7 @@ y = noise(pink) {
     <article id="env">
       <h2>Envelope</h2>
       <p><code>adsr(gate, attack, decay, sustain, release)</code> takes times in seconds and sustain from 0 to 1. A positive gate starts the attack at the current level. Release time runs from sustain to zero.</p>
-      <ciaramella-example entry="chop" controls="attack,decay,sustain,release" values="attack=0.08,decay=0.15,sustain=0.6,release=0.2" ranges="attack=0:0.3:0.01:s,decay=0:0.3:0.01:s,release=0:0.4:0.01:s" plot="envelope" input="arp">
+      <ciaramella-example entry="chop" input="space-blockbuster" controls="attack,decay,sustain,release" values="attack=0.08,decay=0.15,sustain=0.6,release=0.2" ranges="attack=0:0.3:0.01:s,decay=0:0.3:0.01:s,release=0:0.4:0.01:s" plot="envelope">
 include &lt;env.crm&gt;
 include &lt;osc.crm&gt;
 
@@ -139,7 +139,7 @@ y = chop(x, attack, decay, sustain, release) {
     <article id="control">
       <h2>Control</h2>
       <p>The knob sets <code>tau</code> in milliseconds. <code>one_pole</code> takes seconds. At zero, the signal passes through unchanged.</p>
-      <ciaramella-example entry="smooth" controls="tau" values="tau=0.5" ranges="tau=0:4:0.01:ms" plot="step">
+      <ciaramella-example entry="smooth" input="drums-128" controls="tau" values="tau=0.5" ranges="tau=0:4:0.01:ms" plot="step">
 include &lt;control.crm&gt;
 
 y = smooth(x, tau) {
@@ -156,7 +156,7 @@ y = smooth(x, tau) {
     <article id="mix">
       <h2>Mixing</h2>
       <p>Position runs from −1 (left) to +1 (right). Listen on headphones to compare the two channels.</p>
-      <ciaramella-example entry="stereo" controls="position" values="position=-0.2" ranges="position=-1:1:0.01" plot="waveform">
+      <ciaramella-example entry="stereo" input="beatbox" controls="position" values="position=-0.2" ranges="position=-1:1:0.01" plot="waveform">
 include &lt;mix.crm&gt;
 
 l, r = stereo(x, position) {

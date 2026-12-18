@@ -25,6 +25,7 @@ if (footer) footer.innerHTML = `
   <footer class="wrap">
     <div>Ciaramella by <a href="https://www.orastron.com/">Orastron</a></div>
     <a href="mailto:info@orastron.com">Contact</a>
+    <a href="music.html">Music credits</a>
     <a href="${repo}">Source ${icon('external',13)}</a>
     <a href="https://www.isc.org/licenses/">ISC license</a>
   </footer>`
