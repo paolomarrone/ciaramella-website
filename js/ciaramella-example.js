@@ -51,6 +51,7 @@ template.innerHTML = `
           <div class="views" role="group" aria-label="Output view"></div>
           <select class="plot-select" aria-label="Output view"></select>
           <div class="plot-tools" role="group" aria-label="Plot controls" hidden>
+            <button class="hold" aria-pressed="false" hidden>Hold</button>
             <button class="log-scale" title="Logarithmic frequency scale" aria-label="Logarithmic frequency scale" aria-pressed="false" hidden>Log</button>
             <button class="zoom-out" title="Zoom out" aria-label="Zoom out of plot">−</button>
             <button class="auto-scale" title="Fit plot and follow changes" aria-label="Fit plot">${icon('fit', 14)}</button>
@@ -62,7 +63,7 @@ template.innerHTML = `
           <div class="response" role="group" aria-label="Frequency response" hidden></div>
           <div class="graph" role="img">
             <canvas></canvas>
-            <div class="cursor" hidden></div>
+            <div class="cursor" hidden><span></span></div>
           </div>
           <pre class="generated" tabindex="0" hidden></pre>
           <div class="legend"></div>
@@ -310,9 +311,8 @@ class CiaramellaExample extends HTMLElement {
   }
 
   showResponse() {
-    const mode = this.project.response
     this.response.hidden = false
-    this.plot.show(mode, this.responseData.map(channel => channel[mode]))
+    this.plot.show(this.project.response, this.responseData)
   }
 
   async updateValues() {
@@ -408,7 +408,7 @@ class CiaramellaExample extends HTMLElement {
       if (version !== this.version) return
       if (result.error) {
         this.response.hidden = true
-        this.plot.clear()
+        this.plot.clear({ keepHold: true })
         throw new Error(result.error)
       }
       if (this.view === 'frequency') {

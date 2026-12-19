@@ -36,6 +36,8 @@ Use ▶ beside a control to animate it.
 Zoom a plot with Ctrl + wheel or the zoom buttons. Drag to pan.
 Double-click to resume automatic scaling. In Frequency, switch between
 magnitude, phase and group delay without losing the selected band.
+In Frequency, Impulse or Spectrum, **Hold** keeps a dashed reference while
+you edit. Press it again to clear it. Frequency holds all three curves together.
 In Spectrum, toggle **Log** to spread out the low frequencies.
 The linear view includes DC.
 

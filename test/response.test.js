@@ -106,3 +106,26 @@ test('group delay can be negative', () => {
   assert.ok(low <= groupDelay[0] && groupDelay[0] < -0.99)
   assert.ok(high >= groupDelay.at(-1) && groupDelay.at(-1) > 0)
 })
+
+test('Hold fits both responses across opposite phase ranges and deep attenuation', () => {
+  const live = frequencyResponse([0.25, -0.125])
+  const held = frequencyResponse([1e-6, 0.5e-6])
+  for (const mode of ['magnitude', 'phase', 'groupDelay']) {
+    const a = [live[mode]], b = [held[mode]]
+    const fit = bounds(mode, a, b)
+    assert.deepEqual(fit, bounds(mode, b, a))
+    for (const v of [...live[mode], ...held[mode]])
+      assert.ok(v >= fit[2] && v <= fit[3])
+  }
+})
+
+test('a loud impulse does not crop the tail of a quiet reference', () => {
+  const live = new Float32Array(512), held = new Float32Array(512)
+  live[0] = 1
+  held[0] = 0.01
+  held[300] = -0.001
+  assert.equal(bounds('impulse', [live])[1], 32)
+  const [, end, low, high] = bounds('impulse', [live], [held])
+  assert.equal(end, 300)
+  assert.ok(low <= held[300] && high >= live[0])
+})

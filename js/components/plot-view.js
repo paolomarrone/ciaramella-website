@@ -8,7 +8,9 @@ export function plotView(root) {
   const surface = root.querySelector('.graph')
   const tools = root.querySelector('.plot-tools')
   const log = tools.querySelector('.log-scale')
+  const hold = tools.querySelector('.hold')
   let view, series, draw, area, cursor
+  let current, held, reference
   let logBins = false, manual = false
   let auto, range, frame, lastTime
 
@@ -18,7 +20,7 @@ export function plotView(root) {
 
   function paint() {
     if (!series) return
-    area = draw(series, visibleRange(), logBins)
+    area = draw(series, visibleRange(), logBins, reference)
     if (cursor != null) area?.inspect(cursor)
   }
 
@@ -37,11 +39,23 @@ export function plotView(root) {
     paint()
   }
 
-  function show(key, data) {
-    auto = bounds(key, data)
+  function show(key, measurement) {
+    const frequency = Object.hasOwn(responses, key)
+    const kind = frequency ? 'frequency' : key
+    const channels = data => frequency ? data.map(channel => channel[key]) : data
+    current = { kind, measurement }
+    const data = channels(measurement)
+    if (held && held.measurement.length !== measurement.length) held = null
+    reference = held?.kind === kind ? channels(held.measurement) : null
+    if (reference && reference[0].length !== data[0].length) held = reference = null
+
+    hold.hidden = !frequency && key !== 'impulse' && key !== 'spectrum'
+    hold.setAttribute('aria-pressed', !!reference)
+    hold.title = reference ? 'Remove the reference curve' : 'Keep this curve for comparison'
+    auto = bounds(key, data, reference)
     if (key !== view || data.length !== series.length || data[0].length !== series[0].length) {
       // Keep the zoomed frequency band, but fit the new vertical units.
-      manual = manual && Object.hasOwn(responses, view) && Object.hasOwn(responses, key)
+      manual = manual && Object.hasOwn(responses, view) && frequency
       range = manual ? [range[0], range[1], auto[2], auto[3]] : auto
       surface.classList.toggle('manual', manual)
       view = key
@@ -59,9 +73,13 @@ export function plotView(root) {
     }
   }
 
-  function clear() {
+  function clear({ keepHold = false } = {}) {
     cancelAnimationFrame(frame)
     frame = view = series = draw = area = cursor = null
+    if (!keepHold) held = null
+    current = reference = null
+    hold.hidden = true
+    hold.setAttribute('aria-pressed', false)
     log.hidden = true
     surface.querySelector('canvas').width = 0
     surface.querySelector('.cursor').hidden = true
@@ -104,6 +122,11 @@ export function plotView(root) {
     paint()
   }
 
+  hold.onclick = () => {
+    // The worker returns fresh samples on every measurement.
+    held = reference ? null : current
+    show(view, current.measurement)
+  }
   log.onclick = () => {
     logBins = !logBins
     log.setAttribute('aria-pressed', logBins)

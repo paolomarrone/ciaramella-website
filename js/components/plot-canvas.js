@@ -6,6 +6,27 @@ function label(n) {
   return Math.abs(n) > 0 && Math.abs(n) < 0.001 ? n.toExponential(1) : +n.toPrecision(4)
 }
 
+function readings(value, unit, index, series, reference) {
+  const db = unit === ' dB' || unit === ' dBFS'
+  function level(s, suffix = unit) {
+    const v = s[index]
+    if (!Number.isFinite(v)) return '—'
+    if (db && v <= -140) return '≤ -140' + suffix
+    const n = db && Math.abs(v) < 1e-8 ? 0 : label(v)
+    return n + (suffix === ' samples' && Math.abs(n) === 1 ? ' sample' : suffix)
+  }
+  if (series.length === 1)
+    return value + '\n' + level(series[0]) + (reference ? '\nHold ' + level(reference[0]) : '')
+  if (!reference)
+    return [value, ...series.map((s, i) => (i + 1) + ' · ' + level(s))].join('\n')
+
+  // Use one row per output so comparisons fit above the axis on phones.
+  const rows = [['Now', 'Hold'], ...series.map((s, i) => [level(s, ''), level(reference[i], '')])]
+  const widths = [0, 1].map(col => Math.max(...rows.map(row => row[col].length)))
+  const lines = rows.map(([a, b], i) => (i || ' ') + ' ' + a.padStart(widths[0]) + '  ' + b.padStart(widths[1]))
+  return [value + (unit ? ' · ' + unit.trim() : ''), ...lines].join('\n')
+}
+
 function ticks(start, end, count, minStep = 0) {
   const step = Math.max(minStep, (end - start) / Math.max(1, count))
   const base = 10 ** Math.floor(Math.log10(step))
@@ -92,6 +113,7 @@ function context(canvas, width, height) {
 export function plotCanvas(surface, view, samples) {
   const canvas = surface.querySelector('canvas')
   const cursor = surface.querySelector('.cursor')
+  const readout = cursor.querySelector('span')
   const spectrum = view === 'spectrum'
   const db = view === 'magnitude' || view === 'level' || view === 'burst'
   const phase = view === 'phase', delay = view === 'groupDelay'
@@ -107,7 +129,7 @@ export function plotCanvas(surface, view, samples) {
   area.init({ x: 0, y: 0 })
   const left = 55, top = 11
 
-  return function draw(series, [first, last, low, high], logBins) {
+  return function draw(series, [first, last, low, high], logBins, reference) {
     const width = surface.clientWidth - left - 25
     const height = surface.clientHeight - top - 26
     if (width <= 0 || height <= 0) return
@@ -157,35 +179,35 @@ export function plotCanvas(surface, view, samples) {
       trace(tone, color('muted'), 1)
       ctx.setLineDash([])
     }
-    series.forEach((s, channel) => {
-      trace(s, color(['accent', 'second', 'third'][channel % 3]), spectrum ? 1.25 : 2.4)
-    })
+    const channelColor = i => color(['accent', 'second', 'third'][i % 3])
+    if (reference) {
+      ctx.save()
+      ctx.globalAlpha = 0.65
+      ctx.setLineDash([6, 4])
+      reference.forEach((s, i) => trace(s, channelColor(i), spectrum ? 1.25 : 1.8))
+      ctx.restore()
+      visible = false
+    }
+    series.forEach((s, i) => trace(s, channelColor(i), spectrum ? 1.25 : 2.4))
     if (series.length === 1 && db)
       fill(ctx, curve.mSamples, start, end, width, height, curve.lineStyle)
     if ((phase || delay) && !visible)
-      ctx.fillText('No measurable response', width / 2, height / 2, width)
+      ctx.fillText(reference ? 'No current response' : 'No measurable response', width / 2, height / 2, width)
 
     cursor.hidden = true
+    const peaks = spectrum && reference ? series.concat(reference) : series
     function inspect(t) {
       cursor.hidden = t == null
       if (cursor.hidden) return
-      const index = sampleIndex(view, series, first, last, t, width, logBins)
+      const index = sampleIndex(view, peaks, first, last, t, width, logBins)
       const pos = curve.mSamples.x[index]
       const prefix = view === 'samples' || view === 'impulse' ? 'n = ' : view === 'transfer' ? 'x = ' : ''
       const value = prefix + (spectrum ? Math.round(x[index]) : label(x[index])) + scale.unit
-      const levels = series.map((s, i) => {
-        const channel = series.length > 1 ? i + 1 + ' · ' : ''
-        if (!Number.isFinite(s[index])) return channel + '—'
-        if (db && Math.abs(s[index]) < 1e-8) return channel + '0 dB'
-        if (db && s[index] <= -140) return channel + '≤ -140 dB'
-        const level = label(s[index])
-        return channel + level + (delay && Math.abs(level) === 1 ? ' sample' : unit)
-      })
       cursor.classList.toggle('right', left + pos > surface.clientWidth / 2)
       cursor.style.left = left + pos + 'px'
       cursor.style.top = top + 'px'
       cursor.style.height = height + 'px'
-      cursor.textContent = [value, ...levels].join('\n')
+      readout.textContent = readings(value, unit, index, series, reference)
     }
     return { left, top, width, height, inspect }
   }

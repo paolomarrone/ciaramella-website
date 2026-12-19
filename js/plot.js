@@ -53,7 +53,15 @@ export function measure(program, view, values) {
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 
 // Horizontal coordinates are indices into the measured series.
-export function bounds(view, series) {
+export function bounds(view, series, reference) {
+  const a = seriesBounds(view, series)
+  if (!reference) return a
+  // Fit each measurement independently so a loud peak cannot hide a quiet tail.
+  const b = seriesBounds(view, reference)
+  return [0, Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])]
+}
+
+function seriesBounds(view, series) {
   const end = series[0].length - 1
   // Comparisons skip NaN gaps in phase and group delay.
   let min = 0, max = -Infinity

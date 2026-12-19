@@ -88,3 +88,12 @@ test('at maximum zoom the visible bins stay put, even on a logarithmic axis', ()
     assert.equal(zoom(range, -1000)[1], 4096)
   }
 })
+
+test('Hold keeps a quiet high harmonic in the fitted spectrum', () => {
+  const live = new Float32Array(4097).fill(-140)
+  const held = live.slice()
+  live[50] = -6
+  held[3000] = -110
+  const [, end, low, high] = bounds('spectrum', [live], [held])
+  assert.ok(end >= 3000 && low <= -110 && high >= -6)
+})

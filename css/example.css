@@ -113,22 +113,23 @@ textarea::selection { background:color-mix(in srgb,var(--accent) 20%,transparent
   display:flex; flex:none; margin-left:auto; border:1px solid var(--line); border-radius:6px; overflow:hidden;
 }
 .plot-tools button { width:27px; height:24px; font-size:16px }
-.plot-tools button + button { border-left:1px solid var(--line) }
+.plot-tools button:not([hidden]) ~ button { border-left:1px solid var(--line) }
 .plot-tools button:hover { background:var(--soft) }
 .plot-tools button:focus-visible { outline-offset:-2px }
 :host([folded]) .plot-tools { display:none }
-.plot-tools .log-scale { width:38px; font-size:12px; font-weight:550 }
-.plot-tools .log-scale[aria-pressed=true] { color:var(--bg); background:var(--ink) }
-.plot-tools .log-scale[hidden] + button { border-left:0 }
+.plot-tools :is(.hold,.log-scale) { width:38px; font-size:12px; font-weight:550 }
+.plot-tools .hold { width:44px }
+.plot-tools button[aria-pressed],.bypass { transition:none }
+.plot-tools button[aria-pressed=true],.bypass[aria-pressed=true] { color:var(--bg); background:var(--ink) }
 .graph canvas { position:absolute; inset:0; width:100%; height:100% }
 .cursor {
   position:absolute; pointer-events:none; border-left:1px solid var(--muted);
-  padding-left:8px; line-height:16px; white-space:pre;
-  text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 4px var(--bg);
+  padding-left:4px; line-height:16px; white-space:pre;
 }
+.cursor span { display:block; padding:0 4px; border-radius:3px; background:color-mix(in srgb,var(--bg) 88%,transparent) }
 .cursor.right {
   transform:translateX(-100%); border-left:0; border-right:1px solid var(--muted);
-  padding:0 8px 0 0; text-align:right;
+  padding:0 4px 0 0; text-align:right;
 }
 .legend { display:flex; gap:15px; flex-wrap:wrap; justify-content:center; font-size:12px }
 .legend:not(:empty) { padding-top:7px }
@@ -153,7 +154,7 @@ slot[name=keys],slot[name=panes] { display:none }
 .play:hover,:host([playing]) .play { background:var(--action,#d13d0e); color:var(--bg) }
 .play:disabled { opacity:.45; cursor:default }
 .bypass { width:39px; height:39px; flex:none; border:1px solid var(--line); border-radius:7px }
-.bypass[aria-pressed=true] { color:var(--bg); background:var(--ink); border-color:var(--ink) }
+.bypass[aria-pressed=true] { border-color:var(--ink) }
 select { background:var(--bg); height:39px; border:1px solid var(--line); border-radius:7px; padding:0 8px; font-size:14px }
 .choose { max-width:110px; white-space:nowrap; overflow:hidden; justify-content:start }
 .params {
@@ -238,6 +239,7 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   }
   :host(:not([studio])) .analysis .head { height:52px }
   :host(:not([studio])) .plot-tools button { width:34px; height:34px }
+  :host(:not([studio])) .plot-tools .hold { width:44px }
   :host(:not([studio])) .plot-select { font-size:14px; height:36px }
 }
 @container example (max-width: 390px) {
@@ -254,12 +256,17 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 @container plot (max-width:360px) {
   .response { max-width:100% }
   .response button { font-size:11px; padding-inline:4px }
+  .cursor { font-size:10px; line-height:13px }
 }
 @container plot (max-width:340px) {
   :host(:not([studio])) .plot-tools button { width:29px }
+  :host(:not([studio])) .plot-tools .hold { width:38px }
   :host(:not([studio])) .plot-tools .log-scale { width:34px }
 }
 @media (forced-colors:active) {
+  .plot-tools button[aria-pressed=true],.bypass[aria-pressed=true] {
+    forced-color-adjust:none; color:HighlightText; background:Highlight;
+  }
   textarea { color:CanvasText; background:Canvas }
   :host(:not([studio])) .editor { min-height:190px }
   .editor pre { display:none }
@@ -299,13 +306,20 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   :host([studio]) .views button,.views button { font-size:12px }
   .plot-tools button { width:22px }
   :host([studio]) .fold { width:20px }
-  .views:has(:nth-child(5)) { display:none }
-  .views:has(:nth-child(5)) + .plot-select { display:block }
+  .views:has([data-view=spectrum]) { display:none }
+  .views:has([data-view=spectrum]) + .plot-select { display:block }
 }
 
 @container plot (max-width:390px) {
   .views { display:none }
   .plot-select:not(:empty) { display:block; min-width:0 }
+}
+@container plot (max-width:300px) {
+  :host([studio]) .analysis .head { padding-inline:4px; gap:2px }
+  :host([studio]) .plot-select { padding-inline:2px }
+  :host([studio]) .plot-tools button { width:20px }
+  :host([studio]) .plot-tools .hold { width:34px }
+  :host([studio]) .plot-tools .log-scale { width:28px }
 }
 
 :host([mobile]) .instrument {
@@ -330,7 +344,8 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 :host([mobile]) .plot-select:not(:empty) { display:block; font-size:14px; height:36px }
 :host([mobile]) .plot-tools { background:var(--bg) }
 :host([mobile]) .plot-tools button { width:42px; height:36px; font-size:19px }
-:host([mobile]) .plot-tools .log-scale { font-size:13px }
+:host([mobile]) .plot-tools :is(.hold,.log-scale) { font-size:13px }
+:host([mobile]) .plot-tools .hold { width:46px }
 @container plot (max-width:350px) {
   :host([mobile]) .plot-tools button { width:35px }
 }
