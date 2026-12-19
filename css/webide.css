@@ -63,15 +63,20 @@ dialog textarea {
 .apply { margin-top:18px; justify-content:space-between; border-top:1px solid var(--border); padding-top:14px }
 #output { width:min(900px,93vw); max-height:86dvh; margin:7dvh auto auto }
 #output .fields { margin-bottom:16px }
-#build-command {
-  width:100%; margin-bottom:16px; padding:12px 14px; border-radius:7px; background:var(--paper);
+#share-files { font:14px var(--mono); overflow-wrap:anywhere }
+#share-note:not(:empty) { font-size:14px; color:var(--secondary); margin-top:12px }
+#share-link { margin-top:12px }
+#build-command { margin-bottom:16px }
+#share-link,#build-command {
+  width:100%; padding:12px 14px; border-radius:7px; background:var(--paper);
   font-size:13px; font-weight:550; white-space:nowrap; gap:7px;
 }
-#build-command code {
+#share-link code,#build-command code {
   flex:1; min-width:0; margin-right:8px; background:none; padding:0; color:var(--text);
   font-size:13px; text-align:left; white-space:pre-wrap; user-select:text;
 }
-#build-command span { color:var(--active) }
+#share-link code { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#share-link span,#build-command span { color:var(--active) }
 #settings .notice,#export-error { color:var(--active); white-space:pre-wrap; overflow-wrap:anywhere }
 summary { justify-content:space-between; cursor:pointer; padding:14px 0; font:14px var(--mono); gap:12px; overflow-wrap:anywhere }
 summary::before { content:'+'; color:var(--secondary) }

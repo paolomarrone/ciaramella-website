@@ -17,6 +17,10 @@ input or adjust the knobs. Pinch to zoom. Touch the plot to read a value.
 The browser remembers open files, block settings and cursor positions locally.
 Each file keeps its own undo history until you close it or reload.
 
+**Share** packs the active source, local includes, settings, loop and plot into
+a link. Local audio stays on your device. Edits to a shared project stay in
+that browser tab. Copy a new link to share them.
+
 Edit while playing. Each valid edit fades in over the same loop. On a compile
 error the last working version keeps playing. Click the error to jump to its line.
 Switching between a generator and an effect stops playback.

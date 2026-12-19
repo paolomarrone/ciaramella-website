@@ -19,6 +19,7 @@
     <button id="import" title="Open file" aria-label="Open file"><span data-icon="folder"></span><span>Open</span></button>
     <a class="reference" href="reference.html" target="_blank">Reference <span data-icon="external"></span></a>
     <button class="theme" aria-label="Switch theme"></button>
+    <button id="share" aria-label="Share" title="Share"><span data-icon="link"></span><span>Share</span></button>
   </div>
   <input type="file" id="file" accept=".crm,.txt" multiple hidden>
   <button id="configure" aria-label="Compiler settings"><span data-icon="sliders"></span>Compiler</button>
@@ -69,6 +70,17 @@
       <button class="button dark">Apply</button>
     </div>
   </form>
+</dialog>
+<dialog id="sharing" aria-labelledby="share-title">
+  <div class="title">
+    <h2 id="share-title">Share</h2>
+    <button class="cancel" type="button" aria-label="Close share dialog" data-icon="close"></button>
+  </div>
+  <p id="share-files"></p>
+  <button id="share-link" data-copy aria-label="Copy link" hidden>
+    <code></code><span data-icon="copy"></span>Copy link
+  </button>
+  <p id="share-note" role="status"></p>
 </dialog>
 <dialog id="output" aria-label="Export">
   <div class="title">

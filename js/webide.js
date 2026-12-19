@@ -3,8 +3,8 @@ import { move, position, trackEdits } from './editor-history.js'
 import { mobileLayout } from './mobile.js'
 import { graphs, settings, exportSettings, buildCommand, formatPairs } from './compiler.js'
 import { icon } from './icons.js'
-import { sourceProject, validProject } from './projects.js'
 import { zip } from './zip.js'
+import { sourceProject, validProject, validSession, snapshot, encodeShare, decodeShare } from './projects.js'
 
 const $ = selector => document.querySelector(selector)
 const demo = $('ciaramella-example')
@@ -23,6 +23,8 @@ trackEdits(field, () => current)
 const showCode = mobileLayout(demo, field)
 
 const storageKey = 'ciaramella.playground'
+const hash = location.hash
+let shared = hash.startsWith('#share=')
 let timer, lastSaved
 
 function remember() {
@@ -36,9 +38,13 @@ function saveSession() {
   remember()
   const files = tabs.map(({ project, link, pos, view, exports }) => ({ project, link, pos, view, exports }))
   try {
-    const data = JSON.stringify({ files, active: tabs.indexOf(current) })
+    const data = JSON.stringify({ files, active: tabs.indexOf(current), target: target.value })
     // Closing an idle window should not overwrite edits made in another one.
-    if (data !== lastSaved) localStorage.setItem(storageKey, data)
+    if (data !== lastSaved) {
+      // Edits to a link stay in this browser tab, separate from the local workspace.
+      if (shared) sessionStorage.setItem(storageKey + hash, data)
+      else localStorage.setItem(storageKey, data)
+    }
     lastSaved = data
     $('#storage').hidden = true
   } catch {
@@ -52,6 +58,9 @@ function scheduleSave() {
 }
 
 window.addEventListener('pagehide', saveSession)
+window.addEventListener('hashchange', () => {
+  if (shared || location.hash.startsWith('#share=')) location.reload()
+})
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveSession()
 })
@@ -141,7 +150,7 @@ function activate(tab) {
   if (tab !== current) showCode(tab.project)
   if (current) {
     remember()
-    if (current !== tab && location.hash) history.replaceState(null, '', location.pathname + location.search)
+    if (current !== tab && location.hash && !shared) history.replaceState(null, '', location.pathname + location.search)
   }
   current = tab
   for (const t of tabs) t.button.classList.toggle('active', t === tab)
@@ -357,7 +366,10 @@ $('#file').onchange = async e => {
   for (const file of e.target.files) add(sourceProject(file.name, await file.text()))
   e.target.value = ''
 }
-target.onchange = selectTarget
+target.onchange = () => {
+  selectTarget()
+  scheduleSave()
+}
 $('#output').onclose = clearExport
 bindings.oninput = headers.oninput = () => {
   current.exports[target.value] = { bindings: bindings.value, headers: headers.value }
@@ -370,16 +382,48 @@ $('#export').onclick = () => {
   $('#output').showModal()
 }
 
-function restoreSession() {
-  let session
+$('#share').onclick = async () => {
+  const link = $('#share-link')
+  const note = $('#share-note')
+  demo.pauseParameters()
+  const { project, view } = demo
+  const notes = []
+  let includes = []
   try {
-    lastSaved = localStorage.getItem(storageKey)
-    session = JSON.parse(lastSaved)
-  } catch { return }
-  if (!Array.isArray(session?.files) || !Number.isInteger(session.active) || !session.files[session.active]) return
-  if (!session.files.every(file => validProject(file?.project))) return
+    includes = (demo.program ? demo.model : graphs(project)).includes
+  } catch {
+    notes.push('Could not resolve dependencies. Only the current file is included.')
+  }
+  if (project.input === 'file' || project.input === 'mic')
+    notes.push('Local audio and microphone input are omitted.')
+  const session = snapshot(project, includes, { view, target: target.value, exports: current.exports })
+  $('#share-files').textContent = session.files.map(f => f.project.filename).join(', ')
+  note.textContent = notes.join(' ')
+  link.hidden = true
+  $('#sharing').showModal()
+  try {
+    const url = new URL(location.pathname, location.origin)
+    url.hash = 'share=' + await encodeShare(session)
+    link.querySelector('code').textContent = url.href
+    link.hidden = false
+  } catch (error) {
+    note.textContent = error.message
+  }
+}
+
+function restoreSession(session) {
+  if (!validSession(session)) return
   for (const file of session.files) add(file.project, file)
+  if (session.target) target.value = session.target
+  if (!target.value) target.selectedIndex = 0
   return tabs[session.active]
+}
+
+function savedSession() {
+  try {
+    lastSaved = shared ? sessionStorage.getItem(storageKey + hash) : localStorage.getItem(storageKey)
+    return JSON.parse(lastSaved)
+  } catch { /* Storage unavailable or invalid session. */ }
 }
 
 function linkedProject() {
@@ -393,8 +437,21 @@ function linkedProject() {
   }
 }
 
-const restored = restoreSession()
-const linked = linkedProject()
+let restored = restoreSession(savedSession())
+if (shared && !restored) {
+  try {
+    restored = restoreSession(await decodeShare(hash.slice(7)))
+  } catch { /* Invalid or truncated link. */ }
+}
+const invalidLink = shared && !restored
+if (invalidLink) {
+  // A broken link must never turn into a saved copy of the default example.
+  shared = false
+  history.replaceState(null, '', location.pathname + location.search)
+  restored = restoreSession(savedSession())
+}
+
+const linked = !shared && linkedProject()
 if (linked) {
   const match = tabs.find(t => t.link === location.hash) || tabs.find(({ project }) =>
     project.entry === linked.entry && project.code === linked.code && project.input === linked.input &&
@@ -414,3 +471,4 @@ else {
     code: 'y = lowpass(x, a) {\n    y = a * x + (1 - a) * delay1(y)\n    @y = 0\n}'
   })
 }
+if (invalidLink) demo.error('Could not open this shared project. Check that the link is complete.')

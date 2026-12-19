@@ -15,6 +15,7 @@ const paths = {
   bypass: '<rect x="7" y="11" width="7" height="7" rx="1"/><path d="M1 14.5h3V8a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v6.5h6m-3-3 3 3-3 3"/>',
   external: '<path d="M5 19 19 5M6 5h13v13"/>',
   arrow: '<path d="M3 12h17M13 5l7 7-7 7"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>',
   copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/>',
   check: '<path d="m4 12 5 5L20 6"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
