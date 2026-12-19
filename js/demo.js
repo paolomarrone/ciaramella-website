@@ -115,7 +115,8 @@ export function filterDemo(root) {
 
   function view(key) {
     return [
-      move(() => example.viewSelect.offsetWidth ? example.viewSelect : example.$('[data-view=' + key + ']')),
+      move(() => example.viewSelect.offsetWidth ? example.viewSelect
+        : key === 'frequency' ? example.$('.tests') : example.$('[data-view=' + key + ']')),
       press(true),
       [0, () => example.selectView(key)],
       [350], press(false)

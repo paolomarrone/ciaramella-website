@@ -3,8 +3,9 @@ import './components/graph-view.js'
 import { graphs, diagnostic } from './compiler.js'
 import { play, stop, change, bypass, switchProgram } from './audio.js'
 import { fillLoops, loops } from './loops.js'
-import { measure, plotOptions, responses, titles } from './plot.js'
+import { measure, measurements, plotOptions, responses, signals, titles } from './plot.js'
 import { plotView } from './components/plot-view.js'
+import { followAudio } from './components/live-plot.js'
 import { parameters } from './components/parameters.js'
 import { editor } from './components/code-editor.js'
 import { icon } from './icons.js'
@@ -48,11 +49,13 @@ template.innerHTML = `
       </div>
       <div class="analysis">
         <div class="head">
-          <div class="views" role="group" aria-label="Output view"></div>
+          <div class="views" role="group" aria-label="Output view">
+            <select class="tests" aria-label="Test signal"><option value="" hidden>Test signal</option></select>
+          </div>
           <select class="plot-select" aria-label="Output view"></select>
           <div class="plot-tools" role="group" aria-label="Plot controls" hidden>
-            <button class="hold" aria-pressed="false" hidden>Hold</button>
             <button class="log-scale" title="Logarithmic frequency scale" aria-label="Logarithmic frequency scale" aria-pressed="false" hidden>Log</button>
+            <button class="hold" aria-pressed="false" hidden>Hold</button>
             <button class="zoom-out" title="Zoom out" aria-label="Zoom out of plot">−</button>
             <button class="auto-scale" title="Fit plot and follow changes" aria-label="Fit plot">${icon('fit', 14)}</button>
             <button class="zoom-in" title="Zoom in · Ctrl + wheel" aria-label="Zoom into plot">+</button>
@@ -63,6 +66,7 @@ template.innerHTML = `
           <div class="response" role="group" aria-label="Frequency response" hidden></div>
           <div class="graph" role="img">
             <canvas></canvas>
+            <span class="play-hint" hidden>Press Play to compare input and output.</span>
             <div class="cursor" hidden><span></span></div>
           </div>
           <pre class="generated" tabindex="0" hidden></pre>
@@ -94,8 +98,6 @@ class CiaramellaExample extends HTMLElement {
     this.attachShadow({ mode: 'open' }).append(document.importNode(template.content, true))
     this.$ = selector => this.shadowRoot.querySelector(selector)
     this.diagram = this.$('ciaramella-graph')
-    this.viewSelect = this.$('.plot-select')
-    this.viewSelect.onchange = () => this.selectView(this.viewSelect.value)
     this.response = this.$('.response')
     for (const [mode, title] of Object.entries(responses)) {
       const button = document.createElement('button')
@@ -110,6 +112,7 @@ class CiaramellaExample extends HTMLElement {
       this.response.append(button)
     }
     this.studio = this.hasAttribute('studio')
+    this.setupViews()
     if (this.studio) {
       this.diagram.setAttribute('studio', '')
       this.$('.workspace').append(this.diagram)
@@ -171,6 +174,36 @@ class CiaramellaExample extends HTMLElement {
     }, { rootMargin: '350px' })
   }
 
+  setupViews() {
+    const views = this.$('.views')
+    const tests = this.$('.tests')
+    this.viewSelect = this.$('.plot-select')
+    tests.onchange = this.viewSelect.onchange = e => this.selectView(e.target.value)
+    const groups = { 'Test signals': measurements, Audio: signals }
+    if (!this.studio) groups.Source = ['graph', 'code']
+    for (const [label, keys] of Object.entries(groups)) {
+      const group = document.createElement('optgroup')
+      group.label = label
+      for (const key of keys) {
+        group.append(new Option(titles[key], key))
+        if (measurements.includes(key)) {
+          tests.add(new Option(titles[key], key))
+          continue
+        }
+        const tab = document.createElement('button')
+        tab.dataset.view = key
+        if (key === 'graph') {
+          tab.innerHTML = icon('graph', 15)
+          tab.title = titles[key]
+        }
+        tab.append(titles[key])
+        tab.onclick = () => this.selectView(key)
+        views.append(tab)
+      }
+      this.viewSelect.append(group)
+    }
+  }
+
   connectedCallback() {
     this.resize.observe(this.$('.graph'))
     this.theme.observe(document.documentElement, { attributeFilter: ['data-theme'] })
@@ -189,6 +222,7 @@ class CiaramellaExample extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.version = null
     stop(this)
     clearTimeout(this.timer)
     this.pending = false
@@ -215,9 +249,6 @@ class CiaramellaExample extends HTMLElement {
     this.$('.bypass').hidden = true
     this.diagram.clear()
     this.plot.clear()
-    this.$('.legend').replaceChildren()
-    this.$('.views').replaceChildren()
-    this.viewSelect.replaceChildren()
     this.$('.generated').textContent = ''
     this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
     this.renderCode(this.project.code)
@@ -252,6 +283,10 @@ class CiaramellaExample extends HTMLElement {
     button.disabled = !on && !this.program
     button.title = button.ariaLabel = on ? 'Stop audio' : 'Play audio'
     button.innerHTML = on ? icon('stop', 15) + ' Stop' : icon('play', 15) + ' Play'
+    if (signals.includes(this.view)) {
+      this.stopLive()
+      if (this.program && this.isConnected) this.preview()
+    }
     this.dispatchEvent(new Event('playchange', { bubbles: true }))
   }
 
@@ -288,7 +323,7 @@ class CiaramellaExample extends HTMLElement {
   link() {
     if (this.studio) return
     const url = relative('webide.html')
-    url.hash = 'project=' + encodeURIComponent(JSON.stringify(this.project))
+    url.hash = 'project=' + encodeURIComponent(JSON.stringify({ ...this.project, view: this.view }))
     this.$('.open').href = url.href
   }
 
@@ -302,6 +337,7 @@ class CiaramellaExample extends HTMLElement {
     this.foldPlot?.(false)
     this.view = key
     this.preview()
+    this.notify('view')
   }
 
   selectResponse(mode) {
@@ -318,7 +354,9 @@ class CiaramellaExample extends HTMLElement {
   async updateValues() {
     this.notify('value')
     if (!this.program) return
-    if (this.view === 'graph') return this.diagram.updateValues()
+    // Live plots read the playing processor. Only a stopped generator needs a new preview.
+    if (this.view === 'graph' || (signals.includes(this.view) && (this.isPlaying || this.program.inputs)))
+      return this.diagram.updateValues()
     // Keep one measurement in flight and use the latest values for the next one.
     if (this.measuring) {
       this.pending = true
@@ -348,7 +386,7 @@ class CiaramellaExample extends HTMLElement {
       this.error(message + (this.model ? ' · Last valid preview' : ''), location)
       return
     }
-    const { inputs, outputs } = this.program
+    const { inputs } = this.program
     if (!inputs) this.setBypass(false)
     this.$('.bypass').hidden = !inputs || Object.hasOwn(this.project.values, 'bypass')
     if (this.isPlaying) switchProgram(this, this.program)
@@ -356,30 +394,19 @@ class CiaramellaExample extends HTMLElement {
     this.$('.input').hidden = !inputs
     this.$('.choose').hidden = !inputs || this.project.input !== 'file'
     this.$('.play').disabled = false
-    const views = this.$('.views')
-    const tabs = plotOptions(this.program, this.project.plot, this.studio)
-    if (!tabs.includes(this.view)) this.view = tabs[0]
-    views.replaceChildren()
-    this.viewSelect.replaceChildren()
-    for (const key of tabs) {
-      this.viewSelect.add(new Option(titles[key], key))
-      const tab = document.createElement('button')
-      if (key === 'graph') tab.innerHTML = icon('graph', 15)
-      tab.append(titles[key])
-      tab.dataset.view = key
-      tab.onclick = () => this.selectView(key)
-      views.append(tab)
-    }
-    const legend = this.$('.legend')
-    legend.replaceChildren()
-    if (outputs > 1) {
-      for (let i = 0; i < outputs; ++i) {
-        const name = document.createElement('span')
-        name.textContent = 'Out ' + (i + 1)
-        legend.append(name)
-      }
-    }
+    const options = plotOptions(this.program, this.studio)
+    if (!options.includes(this.view)) this.view = inputs ? 'frequency' : 'waveform'
+    this.$('.tests').disabled = !inputs
+    this.$('.tests').title = inputs ? 'Measure with a test signal' : 'Test signals require an audio input'
+    for (const option of this.shadowRoot.querySelectorAll('.analysis option'))
+      option.disabled = !options.includes(option.value)
     this.preview()
+  }
+
+  stopLive() {
+    this.unsubscribe?.()
+    this.unsubscribe = null
+    this.liveView = null
   }
 
   async preview() {
@@ -387,14 +414,20 @@ class CiaramellaExample extends HTMLElement {
     const version = this.version = Symbol()
     const c = this.view === 'code'
     const graph = this.view === 'graph'
+    const signal = signals.includes(this.view)
+    const live = signal && this.isPlaying
+    const waiting = signal && !live && this.program.inputs > 0
+    if (this.liveView && this.liveView !== this.view) this.stopLive()
+    this.$('.play-hint').hidden = !waiting
     this.viewSelect.value = this.view
-    for (const tab of this.$('.views').children)
+    this.$('.tests').value = measurements.includes(this.view) ? this.view : ''
+    for (const tab of this.shadowRoot.querySelectorAll('.views button'))
       tab.setAttribute('aria-pressed', tab.dataset.view === this.view)
     this.$('.generated').hidden = !c
     this.diagram.hidden = !this.studio && !graph
     this.$('.graph').style.display = c || graph ? 'none' : ''
     this.$('.legend').hidden = c || graph
-    this.$('.plot-tools').hidden = c || graph
+    this.$('.plot-tools').hidden = c || graph || waiting
     if (this.view !== 'frequency') this.response.hidden = true
     try {
       this.error('')
@@ -402,6 +435,14 @@ class CiaramellaExample extends HTMLElement {
       if (graph) return
       if (c) {
         this.$('.generated').textContent = this.model.compile('C').find(f => f.name.endsWith('.c')).str
+        return
+      }
+      if (waiting) return this.plot.clear({ keepHold: true })
+      if (live) {
+        if (!this.unsubscribe) {
+          this.liveView = this.view
+          this.unsubscribe = followAudio(this, this.view)
+        }
         return
       }
       const result = await measure(this.program, this.view, this.project.values)

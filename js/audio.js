@@ -6,6 +6,10 @@ const inputLevel = 0.45
 const fade = 0.005
 let active
 
+export function currentAudio(owner) {
+  return active?.owner === owner ? active.current : null
+}
+
 export function stop(owner) {
   if (!active || (owner && owner !== active.owner)) return
   const { ctx, stream, owner: previous } = active
@@ -133,11 +137,11 @@ function processor(session, name) {
   function release() {
     node.port.postMessage('stop')
     src?.disconnect(node)
-    node.disconnect()
+    node.disconnect(volume)
     volume.disconnect()
   }
   const position = owner.project.code === sources['wdf/mass_spring_damper/mass_spring_damper.crm']
-  return { source, inputs, position, node, volume, ready, release }
+  return { source, inputs, outputs, src, position, node, volume, ready, release }
 }
 
 export async function switchProgram(owner, program) {

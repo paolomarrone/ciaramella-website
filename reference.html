@@ -150,16 +150,20 @@ amp_process(&amp;gain, input, output, n);</pre>
     </article>
     <article id="plots">
       <h2>Browser plots</h2>
-      <p>Plots use test signals at 48 kHz, independently of the selected audio loop. Each measurement starts from reset. Playback uses the audio device's sample rate.</p>
+      <p>Press Play and open <strong>Spectrum</strong> or <strong>Waveform</strong> to compare the input and output of a block. Both plots use the playback sample rate and show the signals before listening gain and limiting. Bypass changes what you hear while the block keeps running.</p>
+      <p>Spectrum shows peak levels in dBFS using an 8192-point FFT with a Hann window. Use <strong>Log</strong> to spread out the low frequencies or switch to linear to see DC. <strong>Hold</strong> keeps a dashed reference while you adjust the controls.</p>
+      <p>With playback stopped, generators show a preview starting 100 ms after reset.</p>
       <p>Drag a knob up or down to adjust it. Hold Shift for fine adjustment. Zoom with two fingers, Ctrl + wheel or the zoom buttons. Drag to pan and use Fit to resume automatic scaling.</p>
+      <h3>Test signals</h3>
+      <p>These measurements run at 48 kHz on a fresh instance of the block. Each audio input receives the same signal.</p>
       <ul>
         <li>Frequency plots magnitude (dB), phase (wrapped to ±180°) or group delay (samples) from 20 Hz to 20 kHz. Phase and delay are omitted near response zeros. Try the <a href="examples.html#allpass">allpass</a> to see phase change at constant gain.</li>
         <li>Impulse shows the first samples after a unit impulse.</li>
-        <li>Waveform and Spectrum start 100 ms after a generator resets. Waveform shows 10 ms of output. Spectrum shows peak levels in dBFS using an 8192-point FFT with a Hann window. Zoom horizontally to separate harmonics. Use <strong>Log</strong> to spread out the low frequencies. Switch back to linear to see DC.</li>
-        <li>In the gain and balance lessons, 300 Hz tone overlays the output on the dashed input sine.</li>
+        <li>Step switches the input from 0 to 1 after 2.5 ms. Envelope holds the input at 1 for a second.</li>
+        <li>Input/Output plots the output against inputs from −1 to +1 for memoryless blocks.</li>
+        <li>Ramp shows the output for a 128-sample ramp from −1 to +1.</li>
+        <li>300 Hz tone overlays the output on the dashed input sine.</li>
         <li>300 Hz level and Tone burst show the output RMS level per cycle over one second. Tone burst raises the sine amplitude from 0.01 to 0.5 between 200 and 600 ms.</li>
-        <li>Samples shows the output for a 128-sample ramp from −1 to +1.</li>
-        <li>Input/Output plots the output against inputs from −1 to +1. It is available only for memoryless blocks. Multiple inputs receive the same test signal.</li>
       </ul>
       <p>Frequency assumes a linear, time-invariant system. It samples 641 logarithmically spaced frequencies and extends the impulse measurement from 8192 to at most 524288 samples for long decays.</p>
     </article>

@@ -2,9 +2,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spectrum } from '../js/spectrum.js'
 import { measure, rate } from '../js/analysis.js'
-import { bounds, logRange, sampleIndex, zoomX } from '../js/plot.js'
+import { axis, bounds, logRange, sampleIndex, zoomX } from '../js/plot.js'
 import { graphs } from '../js/compiler.js'
 import { examples } from '../js/catalog.js'
+
+test('live plots use the playback rate for both frequency and time', () => {
+  for (const fs of [44100, 48000, 96000]) {
+    assert.equal(axis('spectrum', 4096, fs).value(4096), fs / 2)
+    assert.equal(axis('waveform', 1023, fs).value(1023), 1023000 / fs)
+    assert.equal(axis('spectrum', 4096, fs).value(64), fs / 128)
+  }
+})
 
 test('a bin-centred sine reads its peak amplitude in dBFS', () => {
   const n = 8192

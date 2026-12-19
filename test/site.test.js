@@ -12,7 +12,9 @@ function check(project) {
   const model = graphs(project)
   const program = model.processor()
   if (program.inputs) assert.ok(loops.has(project.input), 'Missing audio input for ' + project.entry)
-  const view = plotOptions(program, project.plot).find(key => key !== 'code' && key !== 'graph')
+  const plots = plotOptions(program)
+  assert.ok(plots.includes(project.plot), project.entry + ' suggests ' + project.plot)
+  const view = ['code', 'graph'].includes(project.plot) ? plots[0] : project.plot
   const series = measure(program, view, project.values)
   assert.equal(series.length, program.outputs)
   for (const channel of series) {
@@ -70,37 +72,36 @@ for (const page of ['index', 'learn', 'library', 'reference']) {
   })
 }
 
-test('opening a filter on Graph keeps its signal plots available', () => {
-  const program = graphs(examples.rc_lowpass).processor()
-  assert.deepEqual(plotOptions(program, 'graph'), ['graph', 'frequency', 'impulse', 'code'])
+test('a suggested view never narrows or reorders the available measurements', () => {
+  const plots = ['frequency', 'impulse', 'step', 'samples', 'tone', 'level', 'burst', 'envelope', 'spectrum', 'waveform']
+  for (const id of ['rc_lowpass', 'fx_phaser', 'fx_comp', 'sample_hold']) {
+    const program = graphs(examples[id]).processor()
+    assert.deepEqual(plotOptions(program, true), plots)
+    assert.deepEqual(plotOptions(program), [...plots, 'graph', 'code'])
+  }
 })
 
-test('Playground plots follow the compiled audio inputs when editing a synth', () => {
-  const saw = examples.saw
-  const filter = graphs(examples.rc_lowpass).processor()
-  const generator = graphs(saw).processor()
-  assert.deepEqual(plotOptions(generator, saw.plot, true), ['waveform', 'spectrum'])
-  assert.deepEqual(plotOptions(generator, saw.plot), ['waveform', 'spectrum', 'graph', 'code'])
-  assert.deepEqual(plotOptions(filter, saw.plot, true), ['frequency', 'impulse'])
-  assert.deepEqual(plotOptions(filter, 'spectrum', true), ['frequency', 'impulse'])
-  assert.deepEqual(plotOptions(filter, 'tone', true), ['tone', 'frequency', 'impulse'])
+test('generators have no port for a test signal', () => {
+  const generator = graphs(examples.saw).processor()
+  assert.deepEqual(plotOptions(generator, true), ['spectrum', 'waveform'])
+  assert.deepEqual(plotOptions(generator), ['spectrum', 'waveform', 'graph', 'code'])
 })
 
 test('Input/Output allows controls but requires audio input and no delays', () => {
   const amp = graphs(examples.amp).processor()
   assert.equal(titles.transfer, 'Input/Output')
-  assert.ok(plotOptions(amp, 'waveform', true).includes('transfer'))
-  assert.equal(plotOptions(amp, 'transfer', false)[0], 'transfer')
+  assert.ok(plotOptions(amp, true).includes('transfer'))
+  assert.ok(plotOptions(amp).includes('transfer'))
 
   const generator = graphs({ entry: 'dc', code: 'y = dc(a) { y = a; }', values: { a: 1 } }).processor()
-  assert.deepEqual(plotOptions(generator, 'transfer', true), ['waveform', 'spectrum'])
+  assert.deepEqual(plotOptions(generator, true), ['spectrum', 'waveform'])
 })
 
-test('delays in subblocks or branches override a requested Input/Output plot', () => {
+test('delays in subblocks or branches rule out a static Input/Output curve', () => {
   for (const project of [examples.stereo_amp, examples.sample_hold]) {
     const program = graphs(project).processor()
     for (const studio of [true, false]) {
-      const plots = plotOptions(program, 'transfer', studio)
+      const plots = plotOptions(program, studio)
       assert.equal(plots[0], 'frequency')
       assert.ok(!plots.includes('transfer'))
     }

@@ -231,7 +231,7 @@ function add(project, saved) {
   const tab = { project: { defaults: project.values, ...project, filename }, button, label, close, edit }
   tab.exports = saved?.exports || {}
   tab.link = saved?.link
-  tab.view = saved?.view
+  tab.view = saved?.view ?? project.view
   tab.pos = saved?.pos
   tab.undo = []
   tab.redo = []
@@ -413,8 +413,13 @@ if (linked) {
   const match = tabs.find(t => t.link === location.hash) || tabs.find(({ project }) =>
     project.entry === linked.entry && project.code === linked.code && project.input === linked.input &&
     JSON.stringify(project.values) === JSON.stringify(linked.values))
-  if (match) activate(match)
-  else add(linked)
+  if (match) {
+    if (linked.view && match.link !== location.hash) {
+      match.view = linked.view
+      match.project.response = linked.response
+    }
+    activate(match)
+  } else add(linked)
   current.link = location.hash
 } else if (restored) activate(restored)
 else {

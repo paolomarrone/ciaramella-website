@@ -6,7 +6,12 @@ function label(n) {
   return Math.abs(n) > 0 && Math.abs(n) < 0.001 ? n.toExponential(1) : +n.toPrecision(4)
 }
 
-function readings(value, unit, index, series, reference) {
+export function channelColor(i, inputs) {
+  if (i < inputs) return i % 2 ? 'input2' : 'input1'
+  return ['accent', 'second', 'third'][(i - inputs) % 3]
+}
+
+function readings(value, unit, index, series, reference, inputs) {
   const db = unit === ' dB' || unit === ' dBFS'
   function level(s, suffix = unit) {
     const v = s[index]
@@ -17,13 +22,19 @@ function readings(value, unit, index, series, reference) {
   }
   if (series.length === 1)
     return value + '\n' + level(series[0]) + (reference ? '\nHold ' + level(reference[0]) : '')
+  function channel(i) {
+    if (!inputs) return String(i + 1)
+    if (i < inputs) return inputs === 1 ? 'In' : 'I' + (i + 1)
+    return series.length === inputs + 1 ? 'Out' : 'O' + (i - inputs + 1)
+  }
   if (!reference)
-    return [value, ...series.map((s, i) => (i + 1) + ' · ' + level(s))].join('\n')
+    return [value, ...series.map((s, i) => channel(i) + ' · ' + level(s))].join('\n')
 
   // Use one row per output so comparisons fit above the axis on phones.
   const rows = [['Now', 'Hold'], ...series.map((s, i) => [level(s, ''), level(reference[i], '')])]
   const widths = [0, 1].map(col => Math.max(...rows.map(row => row[col].length)))
-  const lines = rows.map(([a, b], i) => (i || ' ') + ' ' + a.padStart(widths[0]) + '  ' + b.padStart(widths[1]))
+  const lines = rows.map(([a, b], i) => (i ? channel(i - 1) : '').padEnd(inputs ? 3 : 1)
+    + ' ' + a.padStart(widths[0]) + '  ' + b.padStart(widths[1]))
   return [value + (unit ? ' · ' + unit.trim() : ''), ...lines].join('\n')
 }
 
@@ -109,8 +120,24 @@ function context(canvas, width, height) {
   return ctx
 }
 
+// Keep the strongest bin in each pixel column of a dense spectrum.
+function peaks({ x, y }, first, last) {
+  let end = first
+  for (let i = first; i <= last;) {
+    const column = Math.round(x[i])
+    let peak = i++
+    while (i <= last && Math.round(x[i]) === column) {
+      if (y[i] < y[peak]) peak = i
+      ++i
+    }
+    x[end] = x[peak]
+    y[end++] = y[peak]
+  }
+  return end - 1
+}
+
 // The sample positions and drawing buffers stay the same as the knobs move.
-export function plotCanvas(surface, view, samples) {
+export function plotCanvas(surface, view, samples, sampleRate, inputs) {
   const canvas = surface.querySelector('canvas')
   const cursor = surface.querySelector('.cursor')
   const readout = cursor.querySelector('span')
@@ -118,7 +145,7 @@ export function plotCanvas(surface, view, samples) {
   const db = view === 'magnitude' || view === 'level' || view === 'burst'
   const phase = view === 'phase', delay = view === 'groupDelay'
   const unit = db ? ' dB' : spectrum ? ' dBFS' : phase ? '°' : delay ? ' samples' : ''
-  const scale = axis(view, samples.length - 1)
+  const scale = axis(view, samples.length - 1, sampleRate)
   const x = Float64Array.from(samples, (_, i) => scale.value(i))
   const tone = view === 'tone' && x.map((_, i) => testTone(i))
   const curve = Object.create(canvasPlot.curve)
@@ -164,6 +191,7 @@ export function plotCanvas(surface, view, samples) {
       curve.lineStyle = stroke
       curve.lineWidth = weight
       curve.updatePart(map, start, end - start + 1)
+      if (spectrum && inputs) return curve.drawPart(ctx, area, drawer, start, peaks(curve.mSamples, start, end))
       if (!phase && !delay) return curve.drawPart(ctx, area, drawer, start, end)
       // Break at response zeros and at the ±180° seam.
       for (let i = start; i <= end; ++i) {
@@ -179,35 +207,37 @@ export function plotCanvas(surface, view, samples) {
       trace(tone, color('muted'), 1)
       ctx.setLineDash([])
     }
-    const channelColor = i => color(['accent', 'second', 'third'][i % 3])
+    const stroke = i => color(channelColor(i, inputs))
     if (reference) {
       ctx.save()
       ctx.globalAlpha = 0.65
       ctx.setLineDash([6, 4])
-      reference.forEach((s, i) => trace(s, channelColor(i), spectrum ? 1.25 : 1.8))
+      reference.forEach((s, i) => trace(s, stroke(i), spectrum ? 1.25 : 1.8))
       ctx.restore()
       visible = false
     }
-    series.forEach((s, i) => trace(s, channelColor(i), spectrum ? 1.25 : 2.4))
+    series.forEach((s, i) => trace(s, stroke(i), spectrum ? 1.25 : i < inputs ? 1.5 : 2.4))
     if (series.length === 1 && db)
       fill(ctx, curve.mSamples, start, end, width, height, curve.lineStyle)
     if ((phase || delay) && !visible)
       ctx.fillText(reference ? 'No current response' : 'No measurable response', width / 2, height / 2, width)
 
     cursor.hidden = true
-    const peaks = spectrum && reference ? series.concat(reference) : series
+    const traces = spectrum && reference ? series.concat(reference) : series
     function inspect(t) {
       cursor.hidden = t == null
       if (cursor.hidden) return
-      const index = sampleIndex(view, peaks, first, last, t, width, logBins)
-      const pos = curve.mSamples.x[index]
+      const index = sampleIndex(view, traces, first, last, t, width, logBins)
+      const point = {}
+      map.mapPoint(x[index], low, point)
+      const pos = point.x
       const prefix = view === 'samples' || view === 'impulse' ? 'n = ' : view === 'transfer' ? 'x = ' : ''
       const value = prefix + (spectrum ? Math.round(x[index]) : label(x[index])) + scale.unit
       cursor.classList.toggle('right', left + pos > surface.clientWidth / 2)
       cursor.style.left = left + pos + 'px'
       cursor.style.top = top + 'px'
       cursor.style.height = height + 'px'
-      readout.textContent = readings(value, unit, index, series, reference)
+      readout.textContent = readings(value, unit, index, series, reference, inputs)
     }
     return { left, top, width, height, inspect }
   }

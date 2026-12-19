@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bypass, change, play, stop, switchProgram } from '../js/audio.js'
+import { followAudio } from '../js/components/live-plot.js'
 
 const low = { source: 'low', inputs: 1, outputs: 1 }
 const high = { source: 'high', inputs: 1, outputs: 1 }
@@ -11,11 +12,15 @@ function audio(t) {
   const loop = {
     starts: 0,
     start() { this.starts++ },
-    connect(node) { if (!node.port) this.dry = node },
+    connect(node) {
+      if (!node.port) this.dry = node
+      return node
+    },
     disconnect(node) { node.disconnected = true }
   }
   const worklet = { addModule() {} }
   globalThis.AudioContext = class {
+    sampleRate = 44100
     audioWorklet = worklet
     resume() {}
     close() {}
@@ -30,7 +35,7 @@ function audio(t) {
     }
   }
   globalThis.AudioWorkletNode = class {
-    constructor() { nodes.push(this) }
+    constructor(context) { this.context = context; nodes.push(this) }
     port = {
       postMessage: message => {
         if (message === 'stop') this.stopped = true
@@ -109,6 +114,43 @@ test('bypass keeps the effect running across edits at the same playback position
   assert.equal(loop.dry.gain.value, 0)
   assert.equal(nodes[1].gain.value, level)
   assert.equal(loop.starts, 1)
+})
+
+test('live plots follow the playing block and release taps when the view changes', async t => {
+  const { owner, nodes } = audio(t)
+  let tick, frame
+  globalThis.requestAnimationFrame = fn => { tick = fn }
+  globalThis.cancelAnimationFrame = () => { tick = null }
+  t.after(() => {
+    delete globalThis.requestAnimationFrame
+    delete globalThis.cancelAnimationFrame
+  })
+  owner.$ = () => ({ clientWidth: 400, clientHeight: 200 })
+  owner.plot = { show(view, samples, layout) { frame = { view, samples, layout } } }
+  await play(owner, low, 'file', new Blob())
+  const ctx = nodes[0].context
+  const levels = [1, 0.5, 1, 0.25, -0.25]
+  ctx.createChannelSplitter = () => ({ connect() {} })
+  ctx.createAnalyser = () => {
+    const level = levels.shift()
+    return { getFloatTimeDomainData: data => data.fill(level) }
+  }
+  const disconnect = t.mock.method(nodes[0], 'disconnect')
+  const end = followAudio(owner, 'spectrum')
+  tick(40)
+  assert.equal(frame.layout.sampleRate, 44100)
+  assert.equal(frame.layout.inputs, 1)
+  assert.equal(frame.samples[0][0], 0)
+  assert.ok(Math.abs(frame.samples[1][0] + 6.0206) < 0.001)
+  await switchProgram(owner, { ...high, outputs: 2 })
+  tick(80)
+  assert.equal(disconnect.mock.callCount(), 1)
+  assert.equal(frame.samples.length, 3)
+  assert.equal(frame.samples[1][0], frame.samples[2][0])
+  assert.ok(Math.abs(frame.samples[1][0] + 12.0412) < 0.001)
+  end()
+  assert.equal(tick, null)
+  assert.equal(owner.playing, true)
 })
 
 test('a failed module load leaves the current filter playing and can be retried', async t => {

@@ -9,6 +9,8 @@
   --accent: var(--orange,#e64a1a);
   --second: #2681ad;
   --third: #8d68cf;
+  --input1: #899199;
+  --input2: #509c91;
   color:var(--ink);
   font: 14px/1.45 DM,sans-serif;
   display:block;
@@ -45,8 +47,11 @@ a:hover,button:hover { color:var(--ink) }
 .head strong { font:14px Plex,monospace; min-width:0 }
 .head strong svg { color:var(--accent); flex-shrink:0 }
 .filename { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.plot-select { display:none; height:30px; font-size:12px; font-weight:550 }
-.views { height:100%; overflow:auto; gap:18px; scrollbar-width:thin }
+.analysis select { height:30px; font-size:13px; font-weight:550; min-width:0 }
+.plot-select { display:none }
+.views { height:100%; gap:15px }
+.views .tests { width:122px }
+.tests:disabled { color:var(--muted); opacity:.6; cursor:default }
 .views button svg { color:var(--accent) }
 .views button { flex-shrink:0; height:100%; position:relative }
 .views [aria-pressed=true] { color:var(--ink); font-weight:650 }
@@ -109,6 +114,11 @@ textarea::selection { background:color-mix(in srgb,var(--accent) 20%,transparent
 .graph { position:relative; width:100%; height:0; flex:auto; font:11px Plex,monospace; cursor:crosshair; touch-action:pan-y; user-select:none }
 .graph.manual { cursor:grab; touch-action:none }
 .graph:active { cursor:grabbing }
+.play-hint {
+  position:absolute; inset:0; display:grid; place-items:center; padding:16px;
+  text-align:center; text-wrap:balance; font:14px/1.5 DM,sans-serif; color:var(--muted);
+}
+.graph:has(.play-hint:not([hidden])) { cursor:auto }
 .plot-tools {
   display:flex; flex:none; margin-left:auto; border:1px solid var(--line); border-radius:6px; overflow:hidden;
 }
@@ -133,9 +143,8 @@ textarea::selection { background:color-mix(in srgb,var(--accent) 20%,transparent
 }
 .legend { display:flex; gap:15px; flex-wrap:wrap; justify-content:center; font-size:12px }
 .legend:not(:empty) { padding-top:7px }
-.legend span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--accent) }
-.legend span:nth-child(3n+2)::before { background:var(--second) }
-.legend span:nth-child(3n)::before { background:var(--third) }
+.legend span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--color) }
+.legend.live::before { content:"Live"; color:var(--muted) }
 .generated { position:absolute; inset:0; padding:18px; font-size:12px; overflow:auto }
 .error {
   grid-column:1/-1; padding:16px 22px; background:var(--soft); color:var(--syntax-red,#a4320a);
@@ -296,27 +305,29 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 :host([folded]) .fold { transform:rotate(180deg) }
 :host([studio]) .views button { font-size:13px }
 :host([studio]) .head small { color:var(--muted); white-space:nowrap; font:11px Plex,monospace }
-@container plot (max-width:540px) {
+@container plot (max-width:640px) {
   :host([studio]) .head small { display:none }
-  :host([studio]) .views,.views { gap:12px }
-}
-@container plot (max-width:475px) {
   .analysis .head,:host([studio]) .analysis .head { padding:0 10px; gap:5px }
-  :host([studio]) .views,.views { gap:9px }
-  :host([studio]) .views button,.views button { font-size:12px }
+  .views { gap:9px }
+  :host([studio]) .views button,.views button,.views .tests { font-size:12px }
+  .views .tests { width:108px; padding-inline:4px }
   .plot-tools button { width:22px }
   :host([studio]) .fold { width:20px }
-  .views:has([data-view=spectrum]) { display:none }
-  .views:has([data-view=spectrum]) + .plot-select { display:block }
 }
-
-@container plot (max-width:390px) {
+@container plot (max-width:570px) {
+  .views [data-view=graph] { font-size:0; gap:0 }
+}
+@container plot (max-width:520px) {
+  :host(:not([studio])) .views { display:none }
+  :host(:not([studio])) .plot-select { display:block }
+}
+@container plot (max-width:475px) {
   .views { display:none }
-  .plot-select:not(:empty) { display:block; min-width:0 }
+  .plot-select { display:block }
 }
 @container plot (max-width:300px) {
   :host([studio]) .analysis .head { padding-inline:4px; gap:2px }
-  :host([studio]) .plot-select { padding-inline:2px }
+  :host([studio]) .plot-select { padding-inline:2px; font-size:11px }
   :host([studio]) .plot-tools button { width:20px }
   :host([studio]) .plot-tools .hold { width:34px }
   :host([studio]) .plot-tools .log-scale { width:28px }
@@ -346,9 +357,6 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 :host([mobile]) .plot-tools button { width:42px; height:36px; font-size:19px }
 :host([mobile]) .plot-tools :is(.hold,.log-scale) { font-size:13px }
 :host([mobile]) .plot-tools .hold { width:46px }
-@container plot (max-width:350px) {
-  :host([mobile]) .plot-tools button { width:35px }
-}
 :host([mobile]) .display { padding:17px 18px 15px 6px }
 :host([mobile]) .graph { touch-action:none }
 :host([mobile][data-pane=plot]) :is(.plot-tools,.display) { display:flex }
@@ -358,6 +366,13 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   }
   :host([mobile][folded]:not([data-pane=plot],[editing])) .analysis { height:50px }
   :host([mobile]) .fold { width:36px; height:40px }
+}
+@container plot (max-width:390px) {
+  :host([mobile]) .analysis .head { padding-inline:6px; gap:4px }
+  :host([mobile]) .fold { width:26px }
+  :host([mobile]) .plot-select { padding-inline:4px; font-size:13px }
+  :host([mobile]) .plot-tools button { width:min(37px,10cqw) }
+  :host([mobile]) .plot-tools .hold { width:42px }
 }
 :host([mobile]) .error { padding:8px 12px; max-height:18dvh }
 :host([mobile]) .transport {

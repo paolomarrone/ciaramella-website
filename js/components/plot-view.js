@@ -1,5 +1,6 @@
 import { bounds, logRange, responses, titles, zoomX } from '../plot.js'
-import { plotCanvas } from './plot-canvas.js'
+import { rate } from '../analysis.js'
+import { channelColor, plotCanvas } from './plot-canvas.js'
 import { gestures } from './gestures.js'
 
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
@@ -9,9 +10,11 @@ export function plotView(root) {
   const tools = root.querySelector('.plot-tools')
   const log = tools.querySelector('.log-scale')
   const hold = tools.querySelector('.hold')
+  const legend = root.querySelector('.legend')
+  const rateLabel = root.querySelector('.analysis .head small')
   let view, series, draw, area, cursor
   let current, held, reference
-  let logBins = false, manual = false
+  let logChoice, logBins = false, manual = false
   let auto, range, frame, lastTime
 
   function visibleRange() {
@@ -39,34 +42,60 @@ export function plotView(root) {
     paint()
   }
 
-  function show(key, measurement) {
+  function describe(inputs, outputs, sampleRate, live) {
+    const hz = sampleRate / 1000 + ' kHz'
+    if (rateLabel) rateLabel.textContent = hz
+    const count = outputs === 1 ? '1 output' : outputs + ' outputs'
+    surface.setAttribute('aria-label', (responses[view] || titles[view]) + ' at ' + hz + ', ' + count)
+    legend.replaceChildren()
+    legend.classList.toggle('live', !!live)
+    if (!live && outputs === 1) return
+    for (let i = 0; i < inputs + outputs; ++i) {
+      const item = document.createElement('span')
+      if (i < inputs) item.textContent = inputs === 1 ? 'In' : 'In ' + (i + 1)
+      else item.textContent = outputs === 1 ? 'Out' : 'Out ' + (i - inputs + 1)
+      item.style.setProperty('--color', 'var(--' + channelColor(i, inputs) + ')')
+      legend.append(item)
+    }
+  }
+
+  function show(key, measurement, live) {
     const frequency = Object.hasOwn(responses, key)
     const kind = frequency ? 'frequency' : key
     const channels = data => frequency ? data.map(channel => channel[key]) : data
-    current = { kind, measurement }
+    const inputs = live?.inputs || 0
+    const sampleRate = live?.sampleRate || rate
+    const outputs = measurement.length - inputs
     const data = channels(measurement)
-    if (held && held.measurement.length !== measurement.length) held = null
+    const changed = !current || key !== view || current.sampleRate !== sampleRate ||
+      current.live?.inputs !== live?.inputs || current.outputs !== outputs || data[0].length !== series[0].length
+    current = { kind, measurement, live, sampleRate, outputs }
+    if (held && held.outputs !== outputs) held = null
     reference = held?.kind === kind ? channels(held.measurement) : null
-    if (reference && reference[0].length !== data[0].length) held = reference = null
+    if (reference && (held.sampleRate !== sampleRate || reference.length !== data.length ||
+        reference[0].length !== data[0].length)) held = reference = null
 
-    hold.hidden = !frequency && key !== 'impulse' && key !== 'spectrum'
-    hold.setAttribute('aria-pressed', !!reference)
-    hold.title = reference ? 'Remove the reference curve' : 'Keep this curve for comparison'
-    auto = bounds(key, data, reference)
-    if (key !== view || data.length !== series.length || data[0].length !== series[0].length) {
+    auto = live ? live.range : bounds(key, data, reference)
+    if (changed) {
       // Keep the zoomed frequency band, but fit the new vertical units.
       manual = manual && Object.hasOwn(responses, view) && frequency
       range = manual ? [range[0], range[1], auto[2], auto[3]] : auto
       surface.classList.toggle('manual', manual)
       view = key
+      hold.hidden = !frequency && key !== 'impulse' && key !== 'spectrum' && !live
       log.hidden = view !== 'spectrum'
-      logBins = !log.hidden && log.getAttribute('aria-pressed') === 'true'
-      draw = plotCanvas(surface, view, data[0])
-      const outputs = data.length === 1 ? '1 output' : data.length + ' outputs'
-      surface.setAttribute('aria-label', (responses[view] || titles[view]) + ' at 48 kHz, ' + outputs)
+      logBins = !log.hidden && (logChoice ?? (inputs > 0))
+      log.setAttribute('aria-pressed', logBins)
+      draw = plotCanvas(surface, view, data[0], sampleRate, inputs)
+      describe(inputs, outputs, sampleRate, live)
       cursor = null
     }
     series = data
+    if (changed || hold.getAttribute('aria-pressed') !== String(!!reference)) {
+      hold.setAttribute('aria-pressed', !!reference)
+      hold.title = reference ? 'Remove the reference curve' : 'Keep this curve for comparison'
+    }
+    if (live) return paint()
     if (!frame) {
       lastTime = performance.now() - 16
       frame = requestAnimationFrame(animate)
@@ -78,9 +107,15 @@ export function plotView(root) {
     frame = view = series = draw = area = cursor = null
     if (!keepHold) held = null
     current = reference = null
+    manual = false
+    surface.classList.remove('manual')
+    surface.removeAttribute('aria-label')
     hold.hidden = true
     hold.setAttribute('aria-pressed', false)
     log.hidden = true
+    legend.replaceChildren()
+    legend.classList.remove('live')
+    if (rateLabel) rateLabel.textContent = '48 kHz'
     surface.querySelector('canvas').width = 0
     surface.querySelector('.cursor').hidden = true
     tools.hidden = true
@@ -123,12 +158,12 @@ export function plotView(root) {
   }
 
   hold.onclick = () => {
-    // The worker returns fresh samples on every measurement.
     held = reference ? null : current
-    show(view, current.measurement)
+    if (held && view === 'waveform') held = { ...held, measurement: series.map(s => s.slice()) }
+    show(view, current.measurement, current.live)
   }
   log.onclick = () => {
-    logBins = !logBins
+    logChoice = logBins = !logBins
     log.setAttribute('aria-pressed', logBins)
     cursor = null
     paint()

@@ -21,7 +21,9 @@ Edit while playing. Each valid edit fades in over the same loop. On a compile
 error the last working version keeps playing. Click the error to jump to its line.
 Switching between a generator and an effect stops playback.
 
-Use **Bypass** to hear the input. The effect keeps running in the background.
+Press Play and open **Spectrum** or **Waveform** to compare the block's input
+and output. **Bypass** lets you hear the input while both traces keep running.
+Generators also have a preview with playback stopped.
 
 **Compiler** sets the entry block, controls, initial input values, include paths
 and optimizations. **Export** keeps bindings and headers separate for each target.
@@ -36,8 +38,8 @@ Use ▶ beside a control to animate it.
 Zoom a plot with Ctrl + wheel or the zoom buttons. Drag to pan.
 Double-click to resume automatic scaling. In Frequency, switch between
 magnitude, phase and group delay without losing the selected band.
-In Frequency, Impulse or Spectrum, **Hold** keeps a dashed reference while
-you edit. Press it again to clear it. Frequency holds all three curves together.
+**Hold** keeps a dashed reference in Frequency, Impulse, Spectrum and live
+Waveform. Press it again to clear it. Frequency holds all three curves together.
 In Spectrum, toggle **Log** to spread out the low frequencies.
 The linear view includes DC.
 
@@ -100,8 +102,8 @@ the preview uses blob URLs for the analysis worker and audio worklet.
 
 Several knobs can run together, even with audio off. Drag a knob to take over.
 
-Only one example plays at a time. Editing stops playback. Plots run at
-48 kHz on a test signal, independently of the audio loop.
+Only one example plays at a time. The test signal menu runs measurements
+at 48 kHz. Live plots use the playback sample rate.
 
 ## Sync Zampogna
 

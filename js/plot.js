@@ -3,22 +3,17 @@ import { frequencyAt, rate, toneHz } from './analysis.js'
 export const responses = { magnitude: 'Magnitude (dB)', phase: 'Phase (°)', groupDelay: 'Group delay (samples)' }
 
 export const titles = {
-  frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', spectrum: 'Spectrum', samples: 'Samples',
+  frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', spectrum: 'Spectrum', samples: 'Ramp',
   tone: toneHz + ' Hz tone', level: toneHz + ' Hz level', burst: 'Tone burst',
   transfer: 'Input/Output', step: 'Step', envelope: 'Envelope', graph: 'Graph', code: 'C code'
 }
 
-export function plotOptions({ inputs, memoryless }, plot = 'frequency', studio = false) {
-  if (!inputs) return studio ? ['waveform', 'spectrum'] : ['waveform', 'spectrum', 'graph', 'code']
-  const plots = ['frequency', 'impulse']
-  if (plot === 'waveform' || plot === 'spectrum' || (plot === 'transfer' && !memoryless)) plot = 'frequency'
-  if (studio) {
-    if (memoryless) plots.push('transfer')
-    if (plot !== 'graph' && plot !== 'code' && !plots.includes(plot)) plots.unshift(plot)
-    return plots
-  }
-  const extra = ['frequency', 'impulse', 'graph', 'code'].includes(plot) ? plots : []
-  return [...new Set([plot, ...extra, 'graph', 'code'])]
+export const measurements = ['frequency', 'impulse', 'step', 'transfer', 'samples', 'tone', 'level', 'burst', 'envelope']
+export const signals = ['spectrum', 'waveform']
+
+export function plotOptions({ inputs, memoryless }, studio = false) {
+  const tests = inputs ? measurements.filter(key => key !== 'transfer' || memoryless) : []
+  return studio ? [...tests, ...signals] : [...tests, ...signals, 'graph', 'code']
 }
 
 let worker
@@ -104,13 +99,13 @@ function seriesBounds(view, series) {
   return [0, last, low, high]
 }
 
-export function axis(view, n) {
+export function axis(view, n, sampleRate = rate) {
   const log = Object.hasOwn(responses, view)
   const frequency = log || view === 'spectrum'
   const samples = view === 'impulse' || view === 'samples'
   const start = view === 'transfer' ? -1 : 0
-  const ms = n * 1000 / (view === 'level' || view === 'burst' ? toneHz : rate)
-  const end = { transfer: 1, envelope: 1000, samples: n, impulse: n, spectrum: rate / 2 }[view] ?? ms
+  const ms = n * 1000 / (view === 'level' || view === 'burst' ? toneHz : sampleRate)
+  const end = { transfer: 1, envelope: 1000, samples: n, impulse: n, spectrum: sampleRate / 2 }[view] ?? ms
   return {
     unit: frequency ? ' Hz' : samples || view === 'transfer' ? '' : ' ms',
     minStep: samples ? 1 : view === 'spectrum' ? end / n : 0,
