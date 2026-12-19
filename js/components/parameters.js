@@ -102,7 +102,7 @@ export function parameters(root, { values, ranges, defaults = values }, send, re
 
   root.replaceChildren()
   for (const [key, value] of Object.entries(values)) {
-    const [lo, hi, step, unit, mode] = ranges[key] || [0, 1, 0.001]
+    const [lo, hi, step, unit, mode] = Object.hasOwn(ranges, key) ? ranges[key] : [0, 1, 0.001]
     const initial = Number.isFinite(defaults?.[key]) ? defaults[key] : value
     const min = Math.min(lo, value, initial)
     const max = Math.max(hi, value, initial)
