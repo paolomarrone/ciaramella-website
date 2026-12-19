@@ -3,7 +3,7 @@ import { move, position, trackEdits } from './editor-history.js'
 import { mobileLayout } from './mobile.js'
 import { graphs, settings, exportSettings, buildCommand, formatPairs } from './compiler.js'
 import { icon } from './icons.js'
-import { titles } from './plot.js'
+import { sourceProject, validProject } from './projects.js'
 import { zip } from './zip.js'
 
 const $ = selector => document.querySelector(selector)
@@ -354,11 +354,7 @@ demo.addEventListener('keydown', e => {
 })
 $('#import').onclick = () => $('#file').click()
 $('#file').onchange = async e => {
-  for (const file of e.target.files) {
-    const code = await file.text()
-    const block = code.match(/=\s*(\w+)\s*\([^)]*\)\s*\{/)
-    add({ code, entry: block?.[1] || 'main', filename: file.name, values: {} })
-  }
+  for (const file of e.target.files) add(sourceProject(file.name, await file.text()))
   e.target.value = ''
 }
 target.onchange = selectTarget
@@ -372,16 +368,6 @@ $('#export').onclick = () => {
   demo.pauseParameters()
   selectTarget()
   $('#output').showModal()
-}
-
-function validProject(project) {
-  const { code, entry, filename, values, ranges = {}, plot = 'frequency', includePaths = [], optimizations = [] } = project || {}
-  return typeof code === 'string' && typeof entry === 'string' &&
-    (filename === undefined || typeof filename === 'string') &&
-    values && typeof values === 'object' && Object.values(values).every(Number.isFinite) &&
-    ranges && typeof ranges === 'object' && Object.values(ranges).every(Array.isArray) &&
-    Array.isArray(includePaths) && Array.isArray(optimizations) &&
-    Object.hasOwn(titles, plot)
 }
 
 function restoreSession() {

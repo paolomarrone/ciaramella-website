@@ -1,17 +1,26 @@
-function highlight(text) {
-  const tokens = /(#.*|\.\.\..*)|("[^"]*"|<[^<>\n]*\.crm>)|\b(if|else|include|fs|delay1)\b|\b(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([a-zA-Z_]\w*)(?=\s*\()|(@\w+)|([+*/=<>!-])/g
-  const types = ['comment', 'path', 'keyword', 'number', 'call', 'init', 'op']
-  const result = document.createDocumentFragment()
+import { tokens } from '../syntax.js'
+
+function highlight(code, project) {
+  const lines = []
+  let line = document.createElement('span')
   let offset = 0
-  for (const match of text.matchAll(tokens)) {
-    const span = document.createElement('span')
-    span.className = types[match.slice(1).findIndex(Boolean)]
-    span.textContent = match[0]
-    result.append(text.slice(offset, match.index), span)
-    offset = match.index + match[0].length
+  for (const { index, type, text } of tokens(code, project)) {
+    line.append(code.slice(offset, index))
+    if (type === 'newline') {
+      lines.push(line)
+      line = document.createElement('span')
+    } else {
+      const span = document.createElement('span')
+      span.className = type
+      span.textContent = text
+      line.append(span)
+    }
+    offset = index + text.length
   }
-  result.append(text.slice(offset))
-  return result
+  line.append(code.slice(offset))
+  lines.push(line)
+  lines.forEach((line, i) => line.dataset.line = i + 1)
+  return lines
 }
 
 const spaces = '    '
@@ -109,7 +118,7 @@ export function insertKey(field, key) {
   apply(field, change)
 }
 
-export function editor(root) {
+export function editor(root, project) {
   const field = root.querySelector('textarea')
   const pre = root.querySelector('pre')
   function scroll() {
@@ -117,13 +126,7 @@ export function editor(root) {
     pre.style.setProperty('--scroll-x', field.scrollLeft + 'px')
   }
   function paint() {
-    const lines = field.value.split('\n').map((text, i) => {
-      const line = document.createElement('span')
-      line.dataset.line = i + 1
-      line.append(highlight(text))
-      return line
-    })
-    pre.replaceChildren(...lines)
+    pre.replaceChildren(...highlight(field.value, project()))
     scroll()
   }
   field.addEventListener('input', paint)

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { edit } from '../js/components/code-editor.js'
+import { firstBlock, tokens } from '../js/syntax.js'
 
 // Brackets mark the selection. [] is the caret.
 function press(key, source) {
@@ -54,4 +55,44 @@ test('line comments preserve indentation and existing comments', () => {
   const commented = press('Comment', source)
   assert.equal(commented, '[    # a\n\n    # # b]')
   assert.equal(press('Comment', commented), source)
+})
+
+test('only the entry declaration gets input colors, even with repeated names', () => {
+  const code = [
+    '# y = main(fake) {',
+    'y = helper(x, a) {',
+    '    z = main(x, a) { z = x + a; }',
+    '    y = main(x, a)',
+    '}',
+    'l, r = main(x, ... comment with {',
+    '    a, b) {',
+    '    l = x*a',
+    '    r = x*b',
+    '}'
+  ].join('\n')
+  function signature(entry, values) {
+    return [...tokens(code, { entry, values })]
+      .filter(t => t.type === 'entry' || t.type.endsWith('-input'))
+      .map(t => [t.text, t.type])
+  }
+  assert.deepEqual(signature('main', { a: 0, b: 1 }), [
+    ['main', 'entry'], ['x', 'audio-input'], ['a', 'control-input'], ['b', 'control-input']
+  ])
+  assert.deepEqual(signature('helper', {}), [
+    ['helper', 'entry'], ['x', 'audio-input'], ['a', 'audio-input']
+  ])
+  assert.deepEqual(signature('other', {}), [])
+})
+
+test('file imports skip comments, paths and calls when choosing an entry', () => {
+  const code = [
+    '# y = commented(x) {',
+    'include "name = fake(arg) {.crm"',
+    'a = abs(1)',
+    'y = filter(x, ...',
+    '    gain) ...',
+    '{ y = gain * x; }'
+  ].join('\n')
+  assert.equal(firstBlock(code), 'filter')
+  assert.equal(firstBlock('a = abs(1)'), undefined)
 })

@@ -96,9 +96,10 @@ textarea:focus-visible { outline:none }
 .editor:focus-within { box-shadow:inset 0 -2px var(--accent) }
 textarea::selection { background:color-mix(in srgb,var(--accent) 20%,transparent) }
 .comment,.op { color:var(--muted) }
-.keyword,.init { color:var(--syntax-red, #be4014) }
+.keyword,.init,.audio-input { color:var(--syntax-red, #be4014) }
 .number,.path { color:var(--syntax-green,#0d7860) }
-.call { color:var(--syntax-blue,#4054b0) }
+.block,.call,.control-input { color:var(--syntax-blue,#4054b0) }
+.entry { text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--muted) }
 .display { min-height:194px; padding:14px 16px 10px 8px; display:flex; flex-direction:column }
 .response {
   display:flex; flex:none; align-self:center; padding:2px; margin:-5px 0 9px 8px;

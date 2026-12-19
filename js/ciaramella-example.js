@@ -130,7 +130,7 @@ class CiaramellaExample extends HTMLElement {
       rate.textContent = '48 kHz'
       this.$('.analysis .head').append(rate, fold)
     }
-    this.renderCode = editor(this.$('.editor'))
+    this.renderCode = editor(this.$('.editor'), () => this.project)
     this.$('textarea').oninput = e => {
       this.pauseParameters()
       this.project.code = e.target.value

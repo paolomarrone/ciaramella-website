@@ -26,7 +26,10 @@ and output. **Bypass** lets you hear the input while both traces keep running.
 Generators also have a preview with playback stopped.
 
 **Compiler** sets the entry block, controls, initial input values, include paths
-and optimizations. **Export** keeps bindings and headers separate for each target.
+and optimizations. The editor underlines the entry block and colors its audio
+inputs orange and controls blue.
+
+**Export** keeps bindings and headers separate for each target.
 **Download all** creates a ZIP with the active source, its local includes and
 the generated files under `build/<target>/`. Use **Copy command** to rebuild
 from the extracted folder with the same options and knob values.
