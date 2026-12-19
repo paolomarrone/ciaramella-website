@@ -124,7 +124,6 @@ export function editor(root) {
       return line
     })
     pre.replaceChildren(...lines)
-    root.style.setProperty('--lines', lines.length)
     scroll()
   }
   field.addEventListener('input', paint)

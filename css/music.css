@@ -5,7 +5,7 @@
 }
 .track + .track { padding-top:14px; margin-top:14px; border-top:1px solid var(--border) }
 .track button { width:40px; height:40px; border-radius:50%; background:var(--text); color:var(--paper) }
-.track button:hover,.track [aria-pressed=true] { background:#d83d0d; color:white }
+.track button:hover,.track [aria-pressed=true] { background:var(--action); color:var(--surface) }
 .track [aria-pressed=true] svg:first-child,.track [aria-pressed=false] svg:last-child { display:none }
 .track a:first-of-type { font-size:17px; font-weight:600; color:inherit; text-decoration:none }
 .track a:first-of-type:hover { color:var(--active); text-decoration:underline }

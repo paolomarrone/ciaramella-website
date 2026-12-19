@@ -8,7 +8,7 @@ const notes = {
   sample_hold: 'At 48 kHz, keeping one sample in 16 gives an effective rate of 3 kHz. Raise period for more aliasing. The plot shows a ramp through the effect.',
   eq3: 'A 120 Hz low shelf, a bell at 1 kHz and an 8 kHz high shelf with output trim.',
   regalia: 'Three allpass sections shape the spectrum. Each control covers −20 to +20 dB with unity at 0.5.',
-  saw: 'In Spectrum, set frequency to 0.8 and toggle antialiasing. Watch the peak near 1.74 kHz, below the 5.14 kHz fundamental.',
+  saw: 'In Spectrum, set frequency to 0.8. Toggle antialiasing and watch the peak near 1.74 kHz.',
   synth_simple: 'A pulse oscillator through a resonant lowpass. Change key with the gate open for legato.',
   synth_mono: 'Detuned saw and pulse oscillators with noise. Turn up the wheel to add vibrato.',
   fx_phaser: 'Four allpass stages sweep two notches. Watch the output level dip as a notch crosses the 300 Hz test tone.',

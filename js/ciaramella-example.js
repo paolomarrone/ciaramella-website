@@ -39,6 +39,7 @@ template.innerHTML = `
       <div class="source">
         <div class="head">
           <slot name="files"><strong>${icon('code')}<span class="filename"></span></strong></slot>
+          <a class="open" title="Open in Playground" aria-label="Open in Playground">Playground ${icon('external', 15)}</a>
         </div>
         <div class="editor">
           <pre aria-hidden="true"></pre>
@@ -55,7 +56,6 @@ template.innerHTML = `
             <button class="auto-scale" title="Fit plot and follow changes" aria-label="Fit plot">${icon('fit', 14)}</button>
             <button class="zoom-in" title="Zoom in · Ctrl + wheel" aria-label="Zoom into plot">+</button>
           </div>
-          <a class="open" title="Open in Playground" aria-label="Open in Playground">${icon('external')}</a>
         </div>
         <div class="display" part="display">
           <ciaramella-graph hidden></ciaramella-graph>
@@ -90,7 +90,7 @@ template.innerHTML = `
 class CiaramellaExample extends HTMLElement {
   constructor() {
     super()
-    this.attachShadow({ mode: 'open' }).append(template.content.cloneNode(true))
+    this.attachShadow({ mode: 'open' }).append(document.importNode(template.content, true))
     this.$ = selector => this.shadowRoot.querySelector(selector)
     this.diagram = this.$('ciaramella-graph')
     this.viewSelect = this.$('.plot-select')

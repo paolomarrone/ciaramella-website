@@ -39,7 +39,7 @@ a:hover,button:hover { color:var(--ink) }
 .analysis { container:plot / inline-size }
 .head,.head strong,.views { display:flex; align-items:center; gap:10px }
 .head {
-  height:52px; padding:0 21px; justify-content:space-between;
+  height:46px; padding:0 16px; justify-content:space-between;
   border-bottom:1px solid var(--line); background:var(--soft); font-size:13px;
 }
 .head strong { font:14px Plex,monospace; min-width:0 }
@@ -53,13 +53,10 @@ a:hover,button:hover { color:var(--ink) }
 .views [aria-pressed=true]::after {
   content:""; position:absolute; bottom:0; left:0; right:0; height:2px; background:var(--accent);
 }
-.open { padding:5px; margin-right:-5px }
+.open { flex:none; height:100%; gap:5px; font-size:13px }
+.open svg { color:var(--accent) }
 .editor, .display { position:relative; flex:1 }
-.editor {
-  --pad:23px; --gutter:53px; --lh:26px;
-  min-height:clamp(194px, calc(var(--lines)*var(--lh) + 2*var(--pad)), 340px);
-  overflow:hidden; cursor:text;
-}
+.editor { --pad:16px; --gutter:43px; --lh:24px; overflow:hidden; cursor:text }
 pre,textarea {
   font: 14px/var(--lh, 23px) Plex,monospace; white-space:pre; tab-size:4;
   font-variant-ligatures:none; letter-spacing:0; margin:0;
@@ -68,10 +65,20 @@ pre,textarea {
   position:absolute; top:0; left:var(--gutter); padding:var(--pad) 14px var(--pad) 0;
 }
 .editor pre { pointer-events:none; user-select:none }
+:host(:not([studio])) .editor {
+  --limit:clamp(280px,41vh,344px);
+  flex-basis:auto; max-height:var(--limit);
+  max-height:calc(var(--pad) + round(down, var(--limit) - var(--pad), var(--lh)));
+}
+:host(:not([studio])) .editor pre { position:relative; left:0; padding-left:var(--gutter); overflow:hidden }
+/* Both layers need the same line breaks, including on systems with classic scrollbars. */
+:host(:not([studio])) .editor :is(pre,textarea) {
+  white-space:pre-wrap; overflow-wrap:anywhere; scrollbar-gutter:stable; scrollbar-width:thin;
+}
 [data-line] { display:block; min-height:var(--lh); position:relative }
 [data-line]::before {
   content:attr(data-line); box-sizing:border-box; position:absolute; top:0; bottom:0;
-  left:calc(var(--scroll-x) - var(--gutter)); width:var(--gutter); padding-right:21px; text-align:right;
+  left:calc(var(--scroll-x) - var(--gutter)); width:var(--gutter); padding-right:15px; text-align:right;
   font-size:12px; color:var(--muted); background:var(--bg);
 }
 .invalid::before { box-shadow:inset 4px 0 var(--accent) }
@@ -87,17 +94,17 @@ textarea::selection { background:color-mix(in srgb,var(--accent) 20%,transparent
 .keyword,.init { color:var(--syntax-red, #be4014) }
 .number,.path { color:var(--syntax-green,#0d7860) }
 .call { color:var(--syntax-blue,#4054b0) }
-.display { min-height:194px; padding:17px 18px 13px 10px; display:flex; flex-direction:column }
+.display { min-height:194px; padding:14px 16px 10px 8px; display:flex; flex-direction:column }
 .response {
   display:flex; flex:none; align-self:center; padding:2px; margin:-5px 0 9px 8px;
   background:var(--soft); border:1px solid var(--line); border-radius:8px;
 }
-.response button { height:25px; padding:0 10px; font-size:12px; border-radius:5px; white-space:nowrap }
+.response button { min-height:26px; padding:0 10px; font-size:12px; border-radius:5px; line-height:1.2 }
 .response button[aria-pressed=true] {
   color:var(--ink); background:var(--bg); box-shadow:0 1px 3px #0002,inset 0 0 0 1px var(--line);
 }
 @container plot (max-width:400px) {
-  .response button { height:29px; padding-inline:6px }
+  .response button { min-height:30px; padding-inline:6px }
 }
 .graph { position:relative; width:100%; height:0; flex:auto; font:11px Plex,monospace; cursor:crosshair; touch-action:pan-y; user-select:none }
 .graph.manual { cursor:grab; touch-action:none }
@@ -134,36 +141,40 @@ textarea::selection { background:color-mix(in srgb,var(--accent) 20%,transparent
   font:13px/1.5 Plex,monospace; overflow-wrap:anywhere; white-space:pre-wrap;
 }
 .error button { color:inherit; font:inherit; text-decoration:underline; text-underline-offset:3px }
-.transport,.audio { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
-.transport { grid-column:1/-1; align-items:flex-start; padding:17px 21px; gap:22px; border-top:1px solid var(--line) }
-.audio { gap:12px }
+.transport,.audio { display:flex; align-items:center; flex-wrap:wrap }
+.transport { grid-column:1/-1; align-items:flex-start; padding:12px 16px; gap:18px; border-top:1px solid var(--line) }
+.audio { gap:10px }
 .picker { display:contents }
 .picker label,slot[name=keys],slot[name=panes] { display:none }
 .play {
-  height:39px; width:97px; background:var(--ink); color:var(--bg);
+  height:39px; width:88px; background:var(--ink); color:var(--bg);
   border-radius:7px; font-weight:650; font-size:14px;
 }
-.play:hover,:host([playing]) .play { background:var(--accent); color:white }
+.play:hover,:host([playing]) .play { background:var(--action,#d13d0e); color:var(--bg) }
 .play:disabled { opacity:.45; cursor:default }
 select { background:var(--bg); height:39px; border:1px solid var(--line); border-radius:7px; padding:0 8px; font-size:14px }
 .choose { max-width:110px; white-space:nowrap; overflow:hidden; justify-content:start }
 .params {
-  flex:1 1 210px; display:grid; gap:13px 20px;
-  grid-template-columns:repeat(auto-fill,minmax(min(158px,100%),1fr));
+  flex:1 1 180px; display:grid; gap:10px 12px;
+  grid-template-columns:repeat(auto-fill,minmax(min(156px,100%),1fr));
 }
 .params:empty { display:none }
-.parameter { display:flex; align-items:center; gap:8px; min-width:0; max-width:164px }
+.parameter { display:flex; align-items:center; gap:6px; min-width:0; max-width:156px }
 .parameter div {
   flex:1; min-width:0; font:12px/1.6 Plex,monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .parameter output { display:block; font-size:11px; color:var(--muted) }
 .parameter button {
-  width:24px; height:24px; flex:none; border-radius:50%;
+  width:26px; height:26px; flex:none; border-radius:50%;
   border:1px solid var(--line); background:var(--bg); color:var(--muted);
 }
 .parameter button:hover { border-color:var(--accent); color:var(--accent) }
-.parameter button[aria-pressed=true] { border-color:var(--accent); background:var(--accent); color:white }
+.parameter button[aria-pressed=true] { border-color:transparent; background:var(--action,#d13d0e); color:var(--bg) }
 .parameter button:disabled { opacity:.45; cursor:default }
+:host(:not([studio])) .parameter:only-child { grid-column:1/-1; max-width:226px }
+:host(:not([studio])) .parameter:only-child button { width:92px; height:34px; border-radius:7px; font-size:13px }
+:host(:not([studio])) .parameter:only-child button::after { content:'Animate' }
+:host(:not([studio])) .parameter:only-child button[aria-pressed=true]::after { content:'Pause' }
 .dial {
   position:relative; flex:none; width:38px; height:38px; border-radius:50%;
   touch-action:none; user-select:none; cursor:ns-resize;
@@ -177,6 +188,12 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 }
 .dial:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:3px }
 .dial input { position:absolute; inset:0; width:100%; height:100%; opacity:0; pointer-events:none }
+@container example (min-width:761px) and (max-width:1190px) {
+  :host(:not([studio])) .transport:has(.parameter:nth-child(5)) .audio:has(.input:not([hidden])) {
+    display:grid; grid-template-columns:160px;
+    & .play { width:100% }
+  }
+}
 @container example (max-width: 760px) {
   .instrument { grid-template-columns:100% }
   .source { border-right:0 }
@@ -184,51 +201,50 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   .transport { grid-row:3 }
   .error { grid-row:2 }
   .analysis .head { border-top:1px solid var(--line) }
-  .editor { --gutter:40px; --pad:15px; --lh:23px; min-height:clamp(130px, calc(var(--lines)*var(--lh) + 2*var(--pad)), 300px) }
   .display { min-height:185px }
-  .head { height:46px; padding:0 14px; gap:5px }
+  .head { height:42px; padding:0 14px; gap:5px }
   .head strong,textarea,pre { font-size:13px }
   [data-line]::before { padding-right:14px }
   .views { gap:15px }
-  .transport { padding:14px; gap:12px }
+  .transport { padding:12px; gap:10px }
   .audio { flex:1 }
   .input { flex:1; min-width:0 }
   :host(:not([studio])) .play { width:min(97px,25cqw) }
   :host(:not([studio])) .audio:has(.input[hidden]) .play { width:100% }
-  .params { flex-basis:100%; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(148px,100%),1fr)) }
-  .parameter { gap:6px; max-width:none }
+  .params { flex-basis:100%; gap:10px; grid-template-columns:repeat(auto-fill,minmax(min(158px,100%),1fr)) }
+  .parameter { max-width:none }
   .parameter div { font-size:11px }
   .parameter button { width:34px; height:34px }
-  :host(:not([studio])) .parameter:only-child { grid-column:1/-1 }
-  :host(:not([studio])) .parameter:only-child button { width:98px; border-radius:7px; font-size:13px }
-  :host(:not([studio])) .parameter:only-child button::after { content:'Animate' }
-  :host(:not([studio])) .parameter:only-child button[aria-pressed=true]::after { content:'Pause' }
-  :host(:not([studio])) .editor { --gutter:35px; --lh:24px; min-height:150px }
-  :host(:not([studio])) .editor pre { position:relative; max-height:330px }
+  :host(:not([studio])) .editor { --gutter:35px; --pad:13px; --limit:clamp(218px,34svh,310px) }
   :host(:not([studio])) .editor :is(pre,textarea) {
-    font-size:16px; padding-right:8px; width:calc(100% - var(--gutter));
-    white-space:pre-wrap; overflow-wrap:anywhere; tab-size:2; scrollbar-width:none;
+    font-size:16px; padding-right:8px; tab-size:2;
   }
   :host(:not([studio])) .analysis .head { height:52px }
   :host(:not([studio])) .plot-tools button { width:34px; height:34px }
   :host(:not([studio])) .plot-select { font-size:14px; height:36px }
-  :host(:not([studio])) .open { width:38px; height:40px }
 }
 @container example (max-width: 390px) {
   .input { padding-inline:5px }
   .head,.views button { font-size:12px }
-  .parameter div { font-size:10.5px }
+  .transport { padding-inline:10px }
+  .params { grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:10px 8px }
+  .parameter { gap:4px }
+  .parameter div,.parameter output { font-size:10.5px }
   .views { gap:11px }
   .display { padding-left:1px; padding-right:9px }
   .graph { font-size:10px }
 }
-@container plot (max-width:340px) {
+@container plot (max-width:360px) {
+  .response { max-width:100% }
   .response button { font-size:11px; padding-inline:4px }
+}
+@container plot (max-width:340px) {
   :host(:not([studio])) .plot-tools button { width:29px }
   :host(:not([studio])) .plot-tools .log-scale { width:34px }
 }
 @media (forced-colors:active) {
   textarea { color:CanvasText; background:Canvas }
+  :host(:not([studio])) .editor { min-height:190px }
   .editor pre { display:none }
   .dial input { opacity:1 }
 }
@@ -241,25 +257,21 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   grid-template-rows:minmax(145px,var(--upper,1.5fr)) auto minmax(192px,var(--lower,1fr)) auto;
 }
 :host([studio]) .source { grid-column:1; grid-row:1; min-height:0; border:0 }
-:host([studio]) .head { height:47px; flex:none; background:var(--soft); padding:0 16px }
+:host([studio]) .head { flex:none; background:var(--soft) }
 :host([studio]) .source .head { padding-left:0 }
-:host([studio]) .editor { min-height:0; --pad:19px; --gutter:53px; --lh:25px }
+:host([studio]) .editor { min-height:0; --gutter:46px }
 :host([studio]) .error { grid-column:1; grid-row:2; max-height:15vh; overflow:auto; padding:10px 16px }
 :host([studio]) .analysis { grid-column:1; grid-row:3; border-top:1px solid var(--line); min-height:0 }
 :host([studio]) .analysis .head { background:var(--bg); height:43px; padding-left:20px }
 :host([studio]) .display { min-height:0; padding:11px 21px 11px 17px }
 :host([studio]) ciaramella-graph { position:relative; grid-column:2; grid-row:1/4; border-left:1px solid var(--line); min-width:0 }
-:host([studio]) .transport { grid-row:4; padding:16px 20px; background:var(--soft) }
+:host([studio]) .transport { grid-row:4; background:var(--soft) }
 :host([studio]) .fold { width:27px; height:30px; flex:none }
 :host([folded]) .instrument { grid-template-rows:minmax(0,1fr) auto 44px auto }
 :host([folded]) .display,:host([folded]) slot[name=row] { display:none }
 :host([folded]) .fold { transform:rotate(180deg) }
 :host([studio]) .views button { font-size:13px }
 :host([studio]) .head small { color:var(--muted); white-space:nowrap; font:11px Plex,monospace }
-@container example (min-width:761px) and (max-width:970px) {
-  .transport:has(.parameter:nth-child(4)) .params { flex-basis:100% }
-  :host([studio]) .transport { padding:12px 16px; gap:12px }
-}
 @container plot (max-width:540px) {
   :host([studio]) .head small { display:none }
   :host([studio]) .views,.views { gap:12px }
@@ -276,11 +288,7 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 
 @container plot (max-width:390px) {
   .views { display:none }
-  .plot-select:not(:empty) { display:block }
-}
-@container plot (max-width:520px) {
-  :host(:not([studio])) .views { display:none }
-  :host(:not([studio])) .plot-select:not(:empty) { display:block }
+  .plot-select:not(:empty) { display:block; min-width:0 }
 }
 
 :host([mobile]) .instrument {
@@ -314,7 +322,7 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 :host([mobile][data-pane=plot]) :is(.plot-tools,.display) { display:flex }
 @container workspace (min-height:540px) {
   :host([mobile]:not([data-pane=plot],[editing])) .analysis {
-    visibility:visible; grid-row:2; height:min(39cqh,300px); border-top:1px solid var(--line);
+    visibility:visible; grid-row:2; height:min(42cqh,330px); border-top:1px solid var(--line);
   }
   :host([mobile][folded]:not([data-pane=plot],[editing])) .analysis { height:50px }
   :host([mobile]) .fold { width:36px; height:40px }
@@ -338,19 +346,20 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 :host([mobile]) .input { flex:1; min-width:0 }
 :host([mobile]) .choose { overflow:hidden; display:block; text-overflow:ellipsis }
 :host([mobile][controls-open]:not([editing])) .params:not(:empty) {
-  grid-area:knobs; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(152px,100%),1fr));
-  overflow:auto; max-height:clamp(72px,100dvh - 450px,32dvh); padding:7px 8px 12px; gap:13px 15px; overscroll-behavior:contain;
+  grid-area:knobs; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr));
+  overflow:auto; max-height:clamp(72px,100dvh - 450px,32dvh); padding:7px 8px 12px; gap:12px; overscroll-behavior:contain;
 }
-:host([mobile]) .parameter { max-width:none; gap:7px }
+:host([mobile]) .parameter { max-width:none; gap:5px }
 :host([mobile]) .parameter div { font-size:11px }
 :host([mobile]) .dial { width:42px; height:42px }
 :host([mobile]) .parameter button { width:35px; height:35px }
-@media (min-width:480px) and (orientation:portrait) {
+@media (min-width:360px) and (orientation:portrait) {
   :host([mobile][controls-open]) .transport:has(.parameter:only-child):has(.input:not([hidden]) ~ .choose[hidden]) {
+    grid-template-columns:minmax(0,1fr) 92px 64px;
     grid-template-areas:"input knobs knobs" "nav nav play";
-    & .picker { padding-right:0 }
+    & .picker { min-width:0; padding-right:0 }
+    & .params { padding-left:2px; grid-template-columns:1fr }
     & .picker label { display:none }
-    & .params { grid-template-columns:1fr }
   }
 }
 @media (min-width:540px) and (orientation:landscape) {

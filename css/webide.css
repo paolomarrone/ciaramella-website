@@ -1,7 +1,7 @@
 body { display:flex; flex-direction:column; min-height:100dvh; background:var(--surface) }
 header,.reference,.files,#tabs,.tab,.title,summary { display:flex; align-items:center }
 header {
-  background:var(--paper); min-height:60px; padding:0 20px; gap:20px;
+  background:var(--paper); min-height:54px; padding:0 18px; gap:18px;
   border-bottom:1px solid var(--border); font-size:14px; font-weight:550;
 }
 header .brand { font-size:21px }
@@ -16,7 +16,6 @@ header svg { width:17px }
 .reference { color:var(--secondary); gap:5px }
 .reference svg { width:14px }
 #export { height:35px; padding:0 14px; gap:8px }
-#export:hover { background:var(--orange); color:white; border-color:transparent }
 main { flex:1; display:flex; min-width:0 }
 ciaramella-example { flex:1 }
 .files { min-width:0; flex:1; height:100% }
