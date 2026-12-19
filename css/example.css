@@ -152,7 +152,7 @@ slot[name=keys],slot[name=panes] { display:none }
 }
 .play:hover,:host([playing]) .play { background:var(--action,#d13d0e); color:var(--bg) }
 .play:disabled { opacity:.45; cursor:default }
-.bypass { height:39px; padding:0 10px; border:1px solid var(--line); border-radius:7px; font-size:13px }
+.bypass { width:39px; height:39px; flex:none; border:1px solid var(--line); border-radius:7px }
 .bypass[aria-pressed=true] { color:var(--bg); background:var(--ink); border-color:var(--ink) }
 select { background:var(--bg); height:39px; border:1px solid var(--line); border-radius:7px; padding:0 8px; font-size:14px }
 .choose { max-width:110px; white-space:nowrap; overflow:hidden; justify-content:start }
@@ -206,7 +206,7 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 }
 @container example (min-width:761px) and (max-width:1190px) {
   :host(:not([studio])) .transport:has(.parameter:nth-child(5)) .audio:has(.input:not([hidden])) {
-    display:grid; grid-template-columns:82px 72px; column-gap:6px;
+    display:grid; width:160px; grid-template-columns:1fr auto; column-gap:8px;
     & .play { width:100% }
     & .input { grid-column:1/-1; min-width:0 }
   }
@@ -225,7 +225,6 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   .views { gap:15px }
   .transport { padding:12px; gap:10px }
   .audio { flex:1 }
-  .bypass { padding-inline:8px }
   .input { flex:1; min-width:0 }
   :host(:not([studio])) .play { width:min(97px,25cqw) }
   :host(:not([studio])) .audio:has(.input[hidden]) .play { width:100% }

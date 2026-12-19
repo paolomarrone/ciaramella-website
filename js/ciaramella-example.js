@@ -77,7 +77,7 @@ template.innerHTML = `
       <div class="audio">
         <button class="play" disabled></button>
         <div class="picker">
-          <button class="bypass" hidden aria-pressed="false" title="Listen to the unprocessed input">Bypass</button>
+          <button class="bypass" hidden aria-pressed="false" aria-label="Bypass" title="Bypass · Listen to the unprocessed input">${icon('bypass', 20)}</button>
           <select class="input" aria-label="Audio input"></select>
           <input hidden class="upload" type="file" accept="audio/*">
           <button hidden class="choose" title="Choose audio file">Choose file</button>
