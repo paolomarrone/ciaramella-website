@@ -7,7 +7,7 @@ import { measure, measurements, plotOptions, responses, signals, titles } from '
 import { plotView } from './components/plot-view.js'
 import { followAudio } from './components/live-plot.js'
 import { parameters } from './components/parameters.js'
-import { editor } from './components/code-editor.js'
+import { linkSource } from './components/source-links.js'
 import { icon } from './icons.js'
 
 const relative = path => new URL('../' + path, import.meta.url)
@@ -130,7 +130,8 @@ class CiaramellaExample extends HTMLElement {
       rate.textContent = '48 kHz'
       this.$('.analysis .head').append(rate, fold)
     }
-    this.renderCode = editor(this.$('.editor'), () => this.project)
+    this.source = linkSource(this.$('.source'), this.diagram, () => this.project)
+    this.renderCode = this.source.load
     this.$('textarea').oninput = e => {
       this.pauseParameters()
       this.project.code = e.target.value
@@ -247,6 +248,7 @@ class CiaramellaExample extends HTMLElement {
     this.program = null
     this.setBypass(false)
     this.$('.bypass').hidden = true
+    this.source.connect(null)
     this.diagram.clear()
     this.plot.clear()
     this.$('.generated').textContent = ''
@@ -381,6 +383,7 @@ class CiaramellaExample extends HTMLElement {
       this.program = model.processor()
       this.model = model
     } catch (e) {
+      this.source.connect(null)
       this.$('.play').disabled = !this.isPlaying
       const { message, location } = diagnostic(e)
       this.error(message + (this.model ? ' · Last valid preview' : ''), location)
@@ -431,7 +434,10 @@ class CiaramellaExample extends HTMLElement {
     if (this.view !== 'frequency') this.response.hidden = true
     try {
       this.error('')
-      if (this.studio || graph) this.diagram.show(this.model)
+      if (this.studio || graph) {
+        this.source.connect(this.model)
+        this.diagram.show(this.model)
+      } else this.source.connect(null)
       if (graph) return
       if (c) {
         this.$('.generated').textContent = this.model.compile('C').find(f => f.name.endsWith('.c')).str

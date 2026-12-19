@@ -61,7 +61,7 @@ class CiaramellaGraph extends HTMLElement {
     })
     this.stage = $('.stage')
     this.phase = $('.phase')
-    this.stage.onchange = this.phase.onchange = () => this.reset()
+    this.stage.onchange = this.phase.onchange = () => this.reset(this.view.all)
     $('.root').onchange = e => this.showOutputs(false, e.target.value)
     $('.scope').onclick = () => this.showOutputs(!this.view.all)
     $('.back').onclick = () => this.back(this.path.length - 2)
@@ -91,7 +91,15 @@ class CiaramellaGraph extends HTMLElement {
         this.activate(e.target, e)
       }
     }
+    const hover = e => {
+      const el = e.target.closest('[data-node]')
+      const layer = el?.closest('[data-layer]')
+      this.onHover?.(layer ? this.layers[layer.dataset.layer].scene.nodes[el.dataset.node] : null)
+    }
+    this.sheet.onfocusin = e => { if (e.target.matches(':focus-visible')) hover(e) }
+    this.sheet.onfocusout = this.sheet.onpointerleave = () => this.onHover?.(null)
     gestures(this.sheet, {
+      hover: e => { if (e.pointerType !== 'touch') hover(e) },
       tap: (e, target) => {
         if (this.sheet.contains(target)) this.activate(target, e)
       },
@@ -128,7 +136,7 @@ class CiaramellaGraph extends HTMLElement {
         tab.onclick = () => {
           if (this.stage.value === tab.value) return
           this.stage.value = tab.value
-          this.reset()
+          this.reset(this.view.all)
         }
         row.append(tab)
       }
@@ -166,6 +174,7 @@ class CiaramellaGraph extends HTMLElement {
     if (this.model && this.model.values === model.values &&
         JSON.stringify(this.model.definitions) === JSON.stringify(model.definitions)) {
       this.model = model
+      this.onRender?.()
       return this.updateValues()
     }
     this.model = model
@@ -177,8 +186,8 @@ class CiaramellaGraph extends HTMLElement {
     return this.path.at(-1)
   }
 
-  reset() {
-    this.path = [{ instance: 1, title: this.model.flat.name }]
+  reset(all = false) {
+    this.path = [{ instance: 1, title: this.model.flat.name, all }]
     this.render()
   }
 
@@ -193,11 +202,14 @@ class CiaramellaGraph extends HTMLElement {
     this.path.length = level + 1
     this.path.push(next)
     this.navigate(before)
+    if (next.instance !== this.path[level].instance) this.onBlock?.(next.instance)
   }
 
   back(level) {
+    const previous = this.view.instance
     this.path.length = level + 1
     this.navigate(this.camera(), this.view.camera)
+    if (this.view.instance !== previous) this.onBlock?.(this.view.instance)
   }
 
   navigate(before, restore) {
@@ -243,7 +255,7 @@ class CiaramellaGraph extends HTMLElement {
       const traceable = (n.prefix || n.inputs.length) && focus !== scene.focus
       if (!follow) this.lastTap = { node: n, time: event.timeStamp }
       if (!follow || !traceable)
-        return this.select(n === this.selected ? null : n, group)
+        return this.select(n === this.selected ? null : n)
       const { instance, parent, caller, output } = this.path[level]
       this.enter(level, { instance, parent, caller, output, focus, title: n.label + ' #' + focus })
     }
@@ -255,17 +267,32 @@ class CiaramellaGraph extends HTMLElement {
     }
   }
 
-  select(n, group) {
-    this.selected = n
-    this.drawing.querySelector('.selected')?.classList.remove('selected')
-    if (!n) return
-    group.classList.add('selected')
-    const id = String(n.id)
-    const nodes = this.layers[group.dataset.layer].scene.nodes
-    for (const el of group.querySelectorAll('[data-node],[data-from]')) {
-      const { from, to, node } = el.dataset
-      el.classList.toggle('active', node != null ? nodes[node] === n : from === id || to === id)
+  select(n) {
+    this.highlight(item => item === n, n)
+    this.onSelect?.(n)
+  }
+
+  highlight(matches, selected = null) {
+    this.selected = selected
+    let hidden = false
+    for (const [i, { scene }] of this.layers.entries()) {
+      const group = this.drawing.children[i]
+      const { nodes, items } = scene
+      const active = new Set(nodes.filter(matches).map(n => String(n.id)))
+      group.classList.toggle('selected', active.size > 0)
+      if (!active.size) {
+        if (items.length > nodes.length && items.some(matches)) hidden = true
+        continue
+      }
+      for (const el of group.querySelectorAll('[data-node],[data-from]')) {
+        const { from, to, node } = el.dataset
+        const match = node != null ? active.has(String(nodes[node].id)) : active.has(from) || active.has(to)
+        el.classList.toggle('active', match)
+      }
     }
+    const scope = this.$('.scope')
+    scope.classList.toggle('match', hidden)
+    scope.title = hidden ? 'Show the selected expression' : ''
   }
 
   // Size the open calls from the inside out. Draw each scope in its own
@@ -342,6 +369,7 @@ class CiaramellaGraph extends HTMLElement {
     })
     this.readings()
     if (!keepView || !this.scale) this.fit(true)
+    this.onRender?.()
   }
 
   readings() {

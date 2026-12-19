@@ -1,23 +1,35 @@
 import { tokens } from '../syntax.js'
 
-function highlight(code, project) {
+function highlight(code, syntax, ranges) {
   const lines = []
   let line = document.createElement('span')
-  let offset = 0
-  for (const { index, type, text } of tokens(code, project)) {
-    line.append(code.slice(offset, index))
+  let offset = 0, i = 0
+  // Syntax tokens and source ranges can start at different offsets.
+  function append(end, type) {
+    while (offset < end) {
+      while (i < ranges.length && ranges[i].end <= offset) i++
+      const range = ranges[i]
+      const marked = range && range.start <= offset
+      const next = range ? Math.min(end, marked ? range.end : range.start) : end
+      const text = code.slice(offset, next)
+      if (type || marked) {
+        const span = document.createElement(marked && type !== 'comment' ? 'mark' : 'span')
+        if (type) span.className = type
+        span.textContent = text
+        line.append(span)
+      } else line.append(text)
+      offset = next
+    }
+  }
+  for (const { index, type, text } of syntax) {
+    append(index)
     if (type === 'newline') {
       lines.push(line)
       line = document.createElement('span')
-    } else {
-      const span = document.createElement('span')
-      span.className = type
-      span.textContent = text
-      line.append(span)
-    }
-    offset = index + text.length
+      offset++
+    } else append(index + text.length, type)
   }
-  line.append(code.slice(offset))
+  append(code.length)
   lines.push(line)
   lines.forEach((line, i) => line.dataset.line = i + 1)
   return lines
@@ -118,19 +130,54 @@ export function insertKey(field, key) {
   apply(field, change)
 }
 
-export function editor(root, project) {
+export function editor(root, project, onSelection) {
   const field = root.querySelector('textarea')
   const pre = root.querySelector('pre')
+  let syntax = [], marked = false
+
   function scroll() {
     pre.style.transform = `translate(${-field.scrollLeft}px,${-field.scrollTop}px)`
     pre.style.setProperty('--scroll-x', field.scrollLeft + 'px')
   }
-  function paint() {
-    pre.replaceChildren(...highlight(field.value, project()))
+  function render(ranges) {
+    marked = ranges.length > 0
+    pre.replaceChildren(...highlight(field.value, syntax, ranges))
     scroll()
   }
-  field.addEventListener('input', paint)
+  function refresh() {
+    syntax = [...tokens(field.value, project())]
+    render([])
+  }
+  function mark(ranges, reveal) {
+    if (!marked && !ranges.length) return
+    render(ranges.sort((a, b) => a.start - b.start))
+    const first = reveal && pre.querySelector('mark')
+    if (!first) return
+    const box = field.getBoundingClientRect()
+    const pos = first.getBoundingClientRect()
+    if (pos.top < box.top || pos.bottom > box.bottom)
+      field.scrollTop += pos.top - box.top - box.height / 3
+    if (pos.left < box.left || pos.right > box.right)
+      field.scrollLeft += pos.left - box.left - 24
+  }
+  function load(code) {
+    field.value = code
+    field.scrollTop = field.scrollLeft = 0
+    refresh()
+  }
+  function selection() {
+    if (!field.matches(':focus')) return
+    const start = field.selectionStart, end = field.selectionEnd
+    // A continued expression spans the comment after "...".
+    const comment = syntax.some(t => t.type === 'comment' && t.index <= start && end <= t.index + t.text.length)
+    onSelection(comment ? null : { start, end })
+  }
+  // Chromium sends some shadow-tree selection changes only to document.
+  for (const event of ['select', 'selectionchange', 'click', 'keyup'])
+    field.addEventListener(event, selection)
   field.addEventListener('scroll', scroll)
+  if (field.readOnly) return { load, mark }
+  field.addEventListener('input', refresh)
   let escape = false
   field.setAttribute('aria-description', 'Tab indents. Shift+Tab outdents. Press Escape then Tab to leave the editor.')
   field.addEventListener('blur', () => { escape = false })
@@ -150,9 +197,5 @@ export function editor(root, project) {
     e.preventDefault()
     apply(field, change)
   })
-  return code => {
-    field.value = code
-    field.scrollTop = field.scrollLeft = 0
-    paint()
-  }
+  return { load, mark }
 }

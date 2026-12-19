@@ -62,6 +62,13 @@ Use Cmd on macOS.
 ## Signal graph
 
 Open [Three RC stages](http://127.0.0.1:8000/webide.html#example=rc_lowpass3).
+In **Flat**, click `pow` in the source and choose **Show all**. Switch to
+**Optimized** to see the three calls share one calculation.
+
+Select an expression to highlight its nodes. Hover over a node to see its
+source, or click to keep it highlighted. Included files open read-only.
+Use the arrow above the code to return to the original file.
+
 Click a block to open it in place. Click its title to fold it back up.
 Choose **then** or **else** to inspect a branch. Click a node to highlight its
 connections. Double-click or double-tap it to trace its inputs. Drag to pan.

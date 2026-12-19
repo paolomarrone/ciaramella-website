@@ -26,6 +26,7 @@ button,select,.zoom {
 }
 button { justify-content:center; width:30px }
 select,.scope { width:auto; padding:0 8px }
+.scope.match { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
 button:hover,select:hover { background:var(--soft); border-color:var(--muted) }
 button:focus-visible,select:focus-visible { outline:2px solid var(--accent) }
 .expand,.zoom { margin-left:auto }
@@ -78,6 +79,7 @@ button:focus-visible,select:focus-visible { outline:2px solid var(--accent) }
 [data-arm] rect { fill:var(--soft); stroke:var(--line) }
 [data-arm]:is(:hover,:focus) rect { stroke:var(--accent) }
 .node:is(:hover,:focus-visible) .body,.selected .node.active .body { stroke-width:2.6; stroke:var(--accent) }
+.selected .node.active .body { vector-effect:non-scaling-stroke; stroke-width:2.25 }
 .selected .wire:not(.active) { opacity:.16 }
 .selected .wire.active { stroke-width:3 }
 .selected .node:not(.active,:hover) { opacity:.62 }

@@ -37,7 +37,15 @@ a:hover,button:hover { color:var(--ink) }
 }
 .workspace { display:contents }
 .source,.analysis { min-width:0; display:flex; flex-direction:column }
-.source { border-right:1px solid var(--line) }
+.source { position:relative; border-right:1px solid var(--line) }
+.included {
+  position:absolute; inset:0; display:flex; flex-direction:column; background:var(--bg);
+}
+.source .included .head { justify-content:flex-start; padding-inline:12px }
+.included button { width:32px; height:100%; flex:none }
+.included small { margin-left:auto; color:var(--muted); white-space:nowrap; padding-right:12px }
+.included .editor { min-height:0 }
+mark { color:inherit; background:color-mix(in srgb,var(--accent) 22%,transparent) }
 .analysis { container:plot / inline-size }
 .head,.head strong,.views { display:flex; align-items:center; gap:10px }
 .head {
