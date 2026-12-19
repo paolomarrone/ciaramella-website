@@ -1,7 +1,7 @@
 import { examples } from './catalog.js'
 import './components/graph-view.js'
 import { graphs, diagnostic } from './compiler.js'
-import { play, stop, change, switchProgram } from './audio.js'
+import { play, stop, change, bypass, switchProgram } from './audio.js'
 import { fillLoops, loops } from './loops.js'
 import { measure, plotOptions, responses, titles } from './plot.js'
 import { plotView } from './components/plot-view.js'
@@ -22,8 +22,8 @@ function inline(element) {
   const ranges = {}
   for (const pair of list(element.getAttribute('ranges'))) {
     const [key, value] = pair.split('=')
-    const [min, max, step, unit] = value.split(':')
-    ranges[key.trim()] = [+min, +max, +step || 0.01, unit]
+    const [min, max, step, unit, scale] = value.split(':')
+    ranges[key.trim()] = [+min, +max, +step || 0.01, unit, scale]
   }
   const attributes = {}
   for (const key of ['entry', 'input'])
@@ -77,8 +77,8 @@ template.innerHTML = `
       <div class="audio">
         <button class="play" disabled></button>
         <div class="picker">
-          <label for="loop">Input</label>
-          <select class="input" id="loop" aria-label="Audio input"></select>
+          <button class="bypass" hidden aria-pressed="false" title="Listen to the unprocessed input">Bypass</button>
+          <select class="input" aria-label="Audio input"></select>
           <input hidden class="upload" type="file" accept="audio/*">
           <button hidden class="choose" title="Choose audio file">Choose file</button>
         </div>
@@ -130,9 +130,8 @@ class CiaramellaExample extends HTMLElement {
     this.$('textarea').oninput = e => {
       this.pauseParameters()
       this.project.code = e.target.value
-      stop(this)
       this.version = this.program = null
-      this.$('.play').disabled = true
+      this.$('.play').disabled = !this.isPlaying
       this.notify('code')
       clearTimeout(this.timer)
       this.timer = setTimeout(() => this.refresh(), 260)
@@ -142,6 +141,7 @@ class CiaramellaExample extends HTMLElement {
       this.error('')
       play(this, this.program, this.project.input, this.$('.upload').files[0]).catch(e => this.error(e.message || String(e)))
     }
+    this.$('.bypass').onclick = () => this.setBypass(!this.bypassed)
     const input = this.$('.input')
     if (this.studio) input.append(new Option('Audio file…', 'file'), new Option('Microphone', 'mic'))
     fillLoops(input)
@@ -209,6 +209,9 @@ class CiaramellaExample extends HTMLElement {
     this.response.hidden = true
     this.view = this.project.view || this.project.plot
     this.model = null
+    this.program = null
+    this.setBypass(false)
+    this.$('.bypass').hidden = true
     this.diagram.clear()
     this.plot.clear()
     this.$('.legend').replaceChildren()
@@ -229,19 +232,23 @@ class CiaramellaExample extends HTMLElement {
     if (!lazy) this.refresh()
   }
 
-  // Scripted edits keep the same ports and controls.
   replaceCode(code) {
     this.project.code = code
     this.renderCode(code)
     this.link()
     this.refresh()
-    if (this.isPlaying && this.program) switchProgram(this, this.program)
+  }
+
+  setBypass(on) {
+    bypass(this, on)
+    this.$('.bypass').setAttribute('aria-pressed', on)
   }
 
   set playing(on) {
     this.isPlaying = on
     this.toggleAttribute('playing', on)
     const button = this.$('.play')
+    button.disabled = !on && !this.program
     button.title = button.ariaLabel = on ? 'Stop audio' : 'Play audio'
     button.innerHTML = on ? icon('stop', 15) + ' Stop' : icon('play', 15) + ' Play'
     this.dispatchEvent(new Event('playchange', { bubbles: true }))
@@ -336,13 +343,15 @@ class CiaramellaExample extends HTMLElement {
       this.program = model.processor()
       this.model = model
     } catch (e) {
-      stop(this)
-      this.$('.play').disabled = true
+      this.$('.play').disabled = !this.isPlaying
       const { message, location } = diagnostic(e)
       this.error(message + (this.model ? ' · Last valid preview' : ''), location)
       return
     }
     const { inputs, outputs } = this.program
+    if (!inputs) this.setBypass(false)
+    this.$('.bypass').hidden = !inputs || Object.hasOwn(this.project.values, 'bypass')
+    if (this.isPlaying) switchProgram(this, this.program)
     this.toggleAttribute('has-controls', inputs > 0 || this.$('.params').childElementCount > 0)
     this.$('.input').hidden = !inputs
     this.$('.choose').hidden = !inputs || this.project.input !== 'file'

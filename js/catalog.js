@@ -3,12 +3,15 @@ import * as listening from './audio-examples.js'
 
 // Ranges are local to the demo. Ciaramella controls have no implied units.
 const db = [-18, 18, 0.1, 'dB']
-const hz = [30, 12000, 1, 'Hz']
+const hz = [30, 12000, 1, 'Hz', 'log']
 const q = [0.2, 8, 0.01]
 const toggle = [0, 1, 1]
 const percent = [0, 100, 1, '%']
 const gate = { gate: toggle }
-const times = { threshold: [-60, 0, 1, 'dB'], ratio: [1, 20, 0.1], attack: [1, 100, 1, 'ms'], release: [1, 500, 1, 'ms'] }
+const times = {
+  threshold: [-60, 0, 1, 'dB'], ratio: [1, 20, 0.1],
+  attack: [1, 100, 1, 'ms', 'log'], release: [1, 500, 1, 'ms', 'log']
+}
 const peaks = { ls_cutoff: 120, ls_gain: 6, ls_q: 0.7, peak_cutoff: 1000, peak_gain: -6, peak_bw: 1, hs_cutoff: 8000, hs_gain: 3, hs_q: 0.7 }
 const resonator = { frequency: 0.35, q: 0.5 }
 

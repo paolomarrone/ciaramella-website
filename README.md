@@ -17,8 +17,11 @@ input or adjust the knobs. Pinch to zoom. Touch the plot to read a value.
 The browser remembers open files, block settings and cursor positions locally.
 Each file keeps its own undo history until you close it or reload.
 
-Click an error location to jump to the line, including in another open file.
-While the code is invalid, the last successful preview stays visible.
+Edit while playing. Each valid edit fades in over the same loop. On a compile
+error the last working version keeps playing. Click the error to jump to its line.
+Switching between a generator and an effect stops playback.
+
+Use **Bypass** to hear the input. The effect keeps running in the background.
 
 **Compiler** sets the entry block, controls, initial input values, include paths
 and optimizations. **Export** keeps bindings and headers separate for each target.
@@ -26,8 +29,9 @@ and optimizations. **Export** keeps bindings and headers separate for each targe
 the generated files under `build/<target>/`. Use **Copy command** to rebuild
 from the extracted folder with the same options and knob values.
 
-Drag a knob up to increase its value or down to decrease it. Hold Shift for fine adjustment.
-Use the play button beside a knob to sweep its range.
+Drag a knob up or down, holding Shift for finer adjustment. Click the value
+to type a number. Double-click or double-tap the knob to reset it.
+Use ▶ beside a control to animate it.
 
 Zoom a plot with Ctrl + wheel or the zoom buttons. Drag to pan.
 Double-click to resume automatic scaling. In Frequency, switch between
@@ -78,7 +82,7 @@ example use `<ciaramella-example example="saw"></ciaramella-example>`.
 | `entry` | Block to run |
 | `controls` | Comma-separated control names |
 | `values` | Initial settings, e.g. `fc=800,q=1` |
-| `ranges` | Knob ranges, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
+| `ranges` | `min:max:step[:unit[:log]]`, e.g. `fc=30:12000:1:Hz:log,gate=0:1:1`. Use a positive minimum for log scales and `0:1:1` for switches. |
 | `input` | [Loop ID](js/loops.js), e.g. `sky-guide`, `guitar-di` or `drums` (default) |
 | `plot` | frequency, impulse, waveform, spectrum, tone, level, burst, samples, step, transfer (Input/Output for memoryless blocks), envelope, graph or code |
 | `response` | Initial curve in Frequency. Choose `magnitude` (default), `phase` or `groupDelay` |

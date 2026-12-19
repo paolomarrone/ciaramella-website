@@ -22,7 +22,7 @@
     <article id="filters">
       <h2>Filters</h2>
       <p>A highpass followed by a lowpass keeps the band between the two cutoffs. Set both frequencies in Hz, below half the sample rate. The quality factor <code>q</code> must be positive.</p>
-      <ciaramella-example entry="band" input="unity" controls="low,high,q" values="low=300,high=3400,q=0.707" ranges="low=30:1000:1:Hz,high=1000:12000:1:Hz,q=0.2:3:0.001">
+      <ciaramella-example entry="band" input="unity" controls="low,high,q" values="low=300,high=3400,q=0.707" ranges="low=30:1000:1:Hz:log,high=1000:12000:1:Hz:log,q=0.2:3:0.001">
 include &lt;filters.crm&gt;
 
 y = band(x, low, high, q) {
@@ -42,7 +42,7 @@ y = band(x, low, high, q) {
     <article id="eq">
       <h2>Equalizers</h2>
       <p>Shelves reach half the specified dB gain at <code>fc</code>. A peak reaches the full gain there.</p>
-      <ciaramella-example entry="bell" input="william-tell" controls="fc,q,db" values="fc=1200,q=1,db=8" ranges="fc=30:12000:1:Hz,q=0.1:8:0.01,db=-18:18:0.1:dB">
+      <ciaramella-example entry="bell" input="william-tell" controls="fc,q,db" values="fc=1200,q=1,db=8" ranges="fc=30:12000:1:Hz:log,q=0.1:8:0.01,db=-18:18:0.1:dB">
 include &lt;eq.crm&gt;
 
 y = bell(x, fc, q, db) {
@@ -91,7 +91,7 @@ bu, b1, b2, b3, R0 = wdf_4port_parallel(au, a1, a2, a3, R1, R2, R3)</pre>
     <article id="osc">
       <h2>Oscillators</h2>
       <p>Pass both outputs of <code>phase_gen</code> to the oscillator for antialiasing. Apply <code>osc_filt</code> once after mixing.</p>
-      <ciaramella-example entry="pulse" controls="hz,width" values="hz=300,width=0.25" ranges="hz=55:2000:1:Hz,width=0.01:0.99:0.01" plot="waveform">
+      <ciaramella-example entry="pulse" controls="hz,width" values="hz=300,width=0.25" ranges="hz=55:2000:1:Hz:log,width=0.01:0.99:0.01" plot="waveform">
 include &lt;osc.crm&gt;
 
 y = pulse(hz, width) {

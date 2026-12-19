@@ -228,7 +228,7 @@ function add(project, saved) {
   edit.innerHTML = icon('pencil', 13)
   const close = document.createElement('button')
   close.innerHTML = icon('close', 15)
-  const tab = { project: { ...project, filename }, button, label, close, edit }
+  const tab = { project: { defaults: project.values, ...project, filename }, button, label, close, edit }
   tab.exports = saved?.exports || {}
   tab.link = saved?.link
   tab.view = saved?.view
@@ -263,7 +263,7 @@ function newFile() {
 
 function apply() {
   const options = settings(Object.fromEntries(new FormData(form)))
-  current.project = { ...current.project, ...options }
+  current.project = { ...current.project, ...options, defaults: options.values }
   activate(current)
   $('#config').close()
 }

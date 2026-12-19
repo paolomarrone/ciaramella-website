@@ -38,7 +38,7 @@ y = amp(x) {
     <article id="blocks">
       <h2>Reusable blocks</h2>
       <p>Both <code>lp1</code> calls share a cutoff but keep separate state. <code>dry_wet</code> blends the filtered signal with the input.</p>
-      <ciaramella-example entry="mellow" input="crumbling-castle" controls="fc,mix" values="fc=650,mix=0.8" ranges="fc=80:5000:1:Hz" plot="graph">
+      <ciaramella-example entry="mellow" input="crumbling-castle" controls="fc,mix" values="fc=650,mix=0.8" ranges="fc=80:5000:1:Hz:log" plot="graph">
 include &lt;filters.crm&gt;
 
 y = mellow(x, fc, mix) {
@@ -67,7 +67,7 @@ y = lowpass(x, a) {
     <article id="outputs">
       <h2>Multiple outputs</h2>
       <p>A crossover splits the signal into low and high frequencies. Assign both outputs at once. Use <code>_</code> when you only need one.</p>
-      <ciaramella-example entry="split" input="virrey-trefusis" controls="fc" values="fc=800" ranges="fc=30:8000:1:Hz">
+      <ciaramella-example entry="split" input="virrey-trefusis" controls="fc" values="fc=800" ranges="fc=30:8000:1:Hz:log">
 include &lt;filters.crm&gt;
 
 low, high = split(x, fc) {
@@ -80,7 +80,7 @@ low, high = split(x, fc) {
     <article id="conditions">
       <h2>Conditional execution</h2>
       <p>A tremolo varies the volume in a repeating pattern. When <code>enabled</code> is off, the signal passes through unchanged and the oscillator stops advancing.</p>
-      <ciaramella-example entry="tremolo" input="the-boss" controls="enabled,rate" values="enabled=1,rate=4" ranges="enabled=0:1:1,rate=0.5:12:0.1:Hz" plot="envelope">
+      <ciaramella-example entry="tremolo" input="the-boss" controls="enabled,rate" values="enabled=1,rate=4" ranges="enabled=0:1:1,rate=0.5:12:0.1:Hz:log" plot="envelope">
 include &lt;osc.crm&gt;
 
 y = tremolo(x, enabled, rate) {
@@ -113,7 +113,7 @@ y = drive(x, amount) {
     <article id="synthesis">
       <h2>Sound synthesis</h2>
       <p>Generators need no audio input. The first phase generator sets the pitch. The second opens the envelope for half a second on each beat.</p>
-      <ciaramella-example entry="voice" controls="hz,attack" values="hz=220,attack=0.03" ranges="hz=55:880:1:Hz,attack=0.001:0.4:0.001:s" plot="waveform">
+      <ciaramella-example entry="voice" controls="hz,attack" values="hz=220,attack=0.03" ranges="hz=55:880:1:Hz:log,attack=0.001:0.4:0.001:s:log" plot="waveform">
 include &lt;osc.crm&gt;
 include &lt;env.crm&gt;
 

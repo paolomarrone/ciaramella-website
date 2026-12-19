@@ -145,13 +145,15 @@ textarea::selection { background:color-mix(in srgb,var(--accent) 20%,transparent
 .transport { grid-column:1/-1; align-items:flex-start; padding:12px 16px; gap:18px; border-top:1px solid var(--line) }
 .audio { gap:10px }
 .picker { display:contents }
-.picker label,slot[name=keys],slot[name=panes] { display:none }
+slot[name=keys],slot[name=panes] { display:none }
 .play {
   height:39px; width:88px; background:var(--ink); color:var(--bg);
   border-radius:7px; font-weight:650; font-size:14px;
 }
 .play:hover,:host([playing]) .play { background:var(--action,#d13d0e); color:var(--bg) }
 .play:disabled { opacity:.45; cursor:default }
+.bypass { height:39px; padding:0 10px; border:1px solid var(--line); border-radius:7px; font-size:13px }
+.bypass[aria-pressed=true] { color:var(--bg); background:var(--ink); border-color:var(--ink) }
 select { background:var(--bg); height:39px; border:1px solid var(--line); border-radius:7px; padding:0 8px; font-size:14px }
 .choose { max-width:110px; white-space:nowrap; overflow:hidden; justify-content:start }
 .params {
@@ -163,7 +165,13 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 .parameter div {
   flex:1; min-width:0; font:12px/1.6 Plex,monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-.parameter output { display:block; font-size:11px; color:var(--muted) }
+.parameter output,.value { display:block; font-size:11px; color:var(--muted) }
+.value {
+  width:100%; padding:0; border:0; border-radius:3px; background:transparent;
+  line-height:1.6; text-overflow:ellipsis;
+}
+.value:hover { color:var(--ink); text-decoration:underline; text-underline-offset:2px }
+.value:focus { background:var(--soft); color:var(--ink); text-decoration:none; outline:1px solid var(--accent); outline-offset:-1px }
 .parameter button {
   width:26px; height:26px; flex:none; border-radius:50%;
   border:1px solid var(--line); background:var(--bg); color:var(--muted);
@@ -186,12 +194,21 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   inset:7px; transform:rotate(calc(var(--angle) - 135deg));
   background:linear-gradient(var(--ink) 35%,transparent 35%) center/2px 100% no-repeat;
 }
-.dial:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:3px }
+:is(.dial,.switch):has(:focus-visible) { outline:2px solid var(--accent); outline-offset:3px }
 .dial input { position:absolute; inset:0; width:100%; height:100%; opacity:0; pointer-events:none }
+.switch { position:relative; flex:none; width:38px; height:22px; background:var(--line); border-radius:11px }
+.switch input { position:absolute; inset:-8px 0; width:100%; height:38px; opacity:0; cursor:pointer }
+.switch::before { content:""; display:block; width:16px; height:16px; margin:3px; border-radius:50%; background:var(--bg) }
+.switch:has(:checked) { background:var(--action,#d13d0e) }
+.switch:has(:checked)::before { margin-left:auto }
+@media (pointer:coarse) {
+  .value:focus { font-size:16px; line-height:1.2 }
+}
 @container example (min-width:761px) and (max-width:1190px) {
   :host(:not([studio])) .transport:has(.parameter:nth-child(5)) .audio:has(.input:not([hidden])) {
-    display:grid; grid-template-columns:160px;
+    display:grid; grid-template-columns:82px 72px; column-gap:6px;
     & .play { width:100% }
+    & .input { grid-column:1/-1; min-width:0 }
   }
 }
 @container example (max-width: 760px) {
@@ -208,6 +225,7 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   .views { gap:15px }
   .transport { padding:12px; gap:10px }
   .audio { flex:1 }
+  .bypass { padding-inline:8px }
   .input { flex:1; min-width:0 }
   :host(:not([studio])) .play { width:min(97px,25cqw) }
   :host(:not([studio])) .audio:has(.input[hidden]) .play { width:100% }
@@ -229,7 +247,7 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   .transport { padding-inline:10px }
   .params { grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:10px 8px }
   .parameter { gap:4px }
-  .parameter div,.parameter output { font-size:10.5px }
+  .parameter div,.parameter output,.value { font-size:10.5px }
   .views { gap:11px }
   .display { padding-left:1px; padding-right:9px }
   .graph { font-size:10px }
@@ -246,7 +264,7 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   textarea { color:CanvasText; background:Canvas }
   :host(:not([studio])) .editor { min-height:190px }
   .editor pre { display:none }
-  .dial input { opacity:1 }
+  .dial input,.switch input { opacity:1 }
 }
 
 .display:has(ciaramella-graph:not([hidden])) { min-height:340px }
@@ -340,9 +358,8 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
 :host([mobile]) .play svg { height:22px; width:22px }
 :host([mobile]) :is(.params,.picker) { display:none }
 :host([mobile][controls-open]:not([editing])) .picker:has(.input:not([hidden])) {
-  display:flex; grid-area:input; align-items:center; gap:12px; padding:6px 10px 10px;
+  display:flex; grid-area:input; align-items:center; gap:8px; padding:6px 10px 10px;
 }
-:host([mobile]) .picker label { display:block; font-weight:550 }
 :host([mobile]) .input { flex:1; min-width:0 }
 :host([mobile]) .choose { overflow:hidden; display:block; text-overflow:ellipsis }
 :host([mobile][controls-open]:not([editing])) .params:not(:empty) {
@@ -357,9 +374,8 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   :host([mobile][controls-open]) .transport:has(.parameter:only-child):has(.input:not([hidden]) ~ .choose[hidden]) {
     grid-template-columns:minmax(0,1fr) 92px 64px;
     grid-template-areas:"input knobs knobs" "nav nav play";
-    & .picker { min-width:0; padding-right:0 }
+    & .picker { min-width:0; padding:6px 0 6px 4px; gap:5px }
     & .params { padding-left:2px; grid-template-columns:1fr }
-    & .picker label { display:none }
   }
 }
 @media (min-width:540px) and (orientation:landscape) {
@@ -373,7 +389,6 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   :host([mobile]) slot[name=panes] { align-self:stretch }
   :host([mobile][controls-open]:not([editing])) .picker:has(.input:not([hidden])) {
     width:var(--drawer); padding:6px 6px 8px 12px; flex-wrap:wrap;
-    & label { display:none }
   }
   :host([mobile][controls-open]:not([editing])) .params:not(:empty) {
     width:var(--drawer); align-self:stretch; align-content:start; max-height:none; padding-left:12px;
