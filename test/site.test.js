@@ -15,7 +15,10 @@ function check(project) {
   const view = plotOptions(program, project.plot).find(key => key !== 'code' && key !== 'graph')
   const series = measure(program, view, project.values)
   assert.equal(series.length, program.outputs)
-  for (const channel of series) assert.ok(channel.every(Number.isFinite), project.entry)
+  for (const channel of series) {
+    const data = view === 'frequency' ? channel.magnitude : channel
+    assert.ok(data.every(Number.isFinite), project.entry)
+  }
   assert.ok(model.compile('C').some(file => file.name.endsWith('.c')))
   return program
 }
@@ -106,15 +109,16 @@ test('delays in subblocks or branches override a requested Input/Output plot', (
 
 test('plot and parameter changes follow the generated filter', () => {
   const program = graphs(examples.amp).processor()
-  assert.ok(measure(program, 'frequency', { level: 0.5 })[0].every(db => Math.abs(db) < 1e-6))
+  assert.ok(measure(program, 'frequency', { level: 0.5 })[0].magnitude.every(db => Math.abs(db) < 1e-6))
   const lowpass = graphs({ code: 'y = lp(x, a) { y = a*x + (1-a)*delay1(y); @y = 0; }',
     entry: 'lp', values: { a: 1 } }).processor()
   const [h] = measure(lowpass, 'impulse', { a: 0.1 })
   assert.deepEqual(h.slice(0, 3), Float32Array.of(0.1, 0.09, 0.081))
-  const [response] = measure(lowpass, 'frequency', { a: 0.1 })
+  const [{ magnitude }] = measure(lowpass, 'frequency', { a: 0.1 })
   const expected = hz => 20 * Math.log10(0.1 / Math.sqrt(1.81 - 1.8 * Math.cos(2 * Math.PI * hz / 48000)))
-  for (const i of [0, 100, 320])
-    assert.ok(Math.abs(response[i] - expected(20 * 1000 ** (i / 320))) < 1e-5)
+  const last = magnitude.length - 1
+  for (const i of [0, last / 2, last])
+    assert.ok(Math.abs(magnitude[i] - expected(20 * 1000 ** (i / last))) < 1e-5)
 })
 
 test('tone plots measure one RMS level per cycle', () => {
@@ -149,13 +153,13 @@ test('the RC stages and RL split share a logarithmic cutoff', () => {
   for (const [cutoff, hz] of [[0, 80], [0.5, 800], [1, 8000]]) {
     const [low, high] = measure(rl, 'impulse', { cutoff })
     assert.ok(low.every((v, i) => Math.abs(v + high[i] - Number(i === 0)) < 1e-6))
-    const [single] = measure(rc, 'frequency', { cutoff })
-    const [cascade] = measure(triple, 'frequency', { cutoff })
+    const [{ magnitude: single }] = measure(rc, 'frequency', { cutoff })
+    const [{ magnitude: cascade }] = measure(triple, 'frequency', { cutoff })
     const digital = 48000 / Math.PI * Math.atan(Math.PI * hz / 48000)
     const bin = Math.round(Math.log10(digital / 20) * (single.length - 1) / 3)
     assert.ok(Math.abs(single[bin] + 3.01) < 0.1)
     assert.ok(Math.abs(cascade[bin] - 3 * single[bin]) < 0.001)
-    assert.ok(Math.abs(measure(rl, 'frequency', { cutoff })[0][bin] - single[bin]) < 0.001)
+    assert.ok(Math.abs(measure(rl, 'frequency', { cutoff })[0].magnitude[bin] - single[bin]) < 0.001)
   }
 })
 
@@ -256,7 +260,7 @@ test('the optimized graph follows the compilation passes', () => {
 })
 
 test('plot bounds follow the response without rounding to 6 dB or powers of two', () => {
-  const low = db => bounds('frequency', [[0, db]])[2]
+  const low = db => bounds('magnitude', [[0, db]])[2]
   assert.ok(Math.abs(low(-18.01) - low(-17.99)) < 0.03)
   const impulse = new Float32Array(512)
   impulse[0] = 1
@@ -269,7 +273,7 @@ test('plot bounds follow the response without rounding to 6 dB or powers of two'
 
 test('auto scale keeps even a silent frequency response visible', () => {
   for (const peak of [-140, -90, -60, 0, 12]) {
-    const [, , low, high] = bounds('frequency', [[-140, peak]])
+    const [, , low, high] = bounds('magnitude', [[-140, peak]])
     assert.ok(low <= peak && peak <= high)
     assert.ok(high - low <= 72)
   }

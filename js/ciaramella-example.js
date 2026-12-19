@@ -3,7 +3,7 @@ import './components/graph-view.js'
 import { graphs, diagnostic } from './compiler.js'
 import { play, stop, change, switchProgram } from './audio.js'
 import { fillLoops, loops } from './loops.js'
-import { measure, plotOptions, titles } from './plot.js'
+import { measure, plotOptions, responses, titles } from './plot.js'
 import { plotView } from './components/plot-view.js'
 import { parameters } from './components/parameters.js'
 import { editor } from './components/code-editor.js'
@@ -11,7 +11,7 @@ import { icon } from './icons.js'
 
 const relative = path => new URL('../' + path, import.meta.url)
 const list = text => (text || '').split(',').map(s => s.trim()).filter(Boolean)
-const defaults = { input: 'drums', plot: 'frequency', ranges: {}, values: {} }
+const defaults = { input: 'drums', plot: 'frequency', response: 'magnitude', ranges: {}, values: {} }
 
 function inline(element) {
   const values = Object.fromEntries(list(element.getAttribute('controls')).map(key => [key, 0]))
@@ -59,6 +59,7 @@ template.innerHTML = `
         </div>
         <div class="display" part="display">
           <ciaramella-graph hidden></ciaramella-graph>
+          <div class="response" role="group" aria-label="Frequency response" hidden></div>
           <div class="graph" role="img">
             <canvas></canvas>
             <div class="cursor" hidden></div>
@@ -94,6 +95,19 @@ class CiaramellaExample extends HTMLElement {
     this.diagram = this.$('ciaramella-graph')
     this.viewSelect = this.$('.plot-select')
     this.viewSelect.onchange = () => this.selectView(this.viewSelect.value)
+    this.response = this.$('.response')
+    for (const [mode, title] of Object.entries(responses)) {
+      const button = document.createElement('button')
+      button.value = mode
+      button.textContent = title
+      button.onclick = () => {
+        if (mode === this.project.response) return
+        this.selectResponse(mode)
+        this.showResponse()
+        this.notify('response')
+      }
+      this.response.append(button)
+    }
     this.studio = this.hasAttribute('studio')
     if (this.studio) {
       this.diagram.setAttribute('studio', '')
@@ -167,7 +181,8 @@ class CiaramellaExample extends HTMLElement {
       return
     }
     const project = id ? { ...examples[id] } : inline(this)
-    if (this.hasAttribute('plot')) project.plot = this.getAttribute('plot')
+    for (const key of ['plot', 'response'])
+      if (this.hasAttribute(key)) project[key] = this.getAttribute(key)
     this.load(project, true)
     this.visible.observe(this)
   }
@@ -189,6 +204,9 @@ class CiaramellaExample extends HTMLElement {
     this.pauseParameters?.()
     stop(this)
     this.project = { ...defaults, ...project, values: { ...project.values } }
+    this.selectResponse(this.project.response)
+    this.responseData = null
+    this.response.hidden = true
     this.view = this.project.view || this.project.plot
     this.model = null
     this.diagram.clear()
@@ -278,6 +296,18 @@ class CiaramellaExample extends HTMLElement {
     this.preview()
   }
 
+  selectResponse(mode) {
+    this.project.response = Object.hasOwn(responses, mode) ? mode : defaults.response
+    for (const button of this.response.children)
+      button.setAttribute('aria-pressed', button.value === this.project.response)
+  }
+
+  showResponse() {
+    const mode = this.project.response
+    this.response.hidden = false
+    this.plot.show(mode, this.responseData.map(channel => channel[mode]))
+  }
+
   async updateValues() {
     this.notify('value')
     if (!this.program) return
@@ -356,6 +386,7 @@ class CiaramellaExample extends HTMLElement {
     this.$('.graph').style.display = c || graph ? 'none' : ''
     this.$('.legend').hidden = c || graph
     this.$('.plot-tools').hidden = c || graph
+    if (this.view !== 'frequency') this.response.hidden = true
     try {
       this.error('')
       if (this.studio || graph) this.diagram.show(this.model)
@@ -367,10 +398,14 @@ class CiaramellaExample extends HTMLElement {
       const result = await measure(this.program, this.view, this.project.values)
       if (version !== this.version) return
       if (result.error) {
+        this.response.hidden = true
         this.plot.clear()
         throw new Error(result.error)
       }
-      this.plot.show(this.view, result.series)
+      if (this.view === 'frequency') {
+        this.responseData = result.series
+        this.showResponse()
+      } else this.plot.show(this.view, result.series)
     } catch (e) {
       if (version === this.version) this.error(e.message || String(e))
     }

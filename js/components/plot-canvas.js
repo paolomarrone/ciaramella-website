@@ -20,10 +20,18 @@ function ticks(start, end, count, minStep = 0) {
   return values
 }
 
+function degrees(low, high, height) {
+  const step = [15, 30, 45, 90, 180].find(s => s * height >= 22 * (high - low))
+  if (!step || high - low < 45) return ticks(low, high, height / 26)
+  const rows = []
+  for (let v = Math.ceil(low / step) * step; v <= high; v += step) rows.push(v)
+  return rows
+}
+
 function grid(ctx, map, scale, log, unit, width, height) {
   const { min: from, max: to } = map.xRange
   const { min: low, max: high } = map.yRange
-  const rows = ticks(low, high, height / 26)
+  const rows = unit === '°' ? degrees(low, high, height) : ticks(low, high, height / 26)
   const cols = log && to / from >= 10
     ? [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(v => v >= from && v <= to)
     : ticks(from, to, width / 48, scale.minStep)
@@ -35,7 +43,7 @@ function grid(ctx, map, scale, log, unit, width, height) {
     map.mapPoint(from, v, p)
     ctx.moveTo(0, p.y)
     ctx.lineTo(width, p.y)
-    ctx.fillText(label(v) + (v === rows.at(-1) ? unit : ''), -8, p.y + 4, 47)
+    ctx.fillText(label(v) + (unit === '°' || v === rows.at(-1) ? unit : ''), -8, p.y + 4, 47)
   }
   ctx.textAlign = 'center'
   let previous = -Infinity
@@ -85,13 +93,15 @@ export function plotCanvas(surface, view, samples) {
   const canvas = surface.querySelector('canvas')
   const cursor = surface.querySelector('.cursor')
   const spectrum = view === 'spectrum'
-  const db = view === 'frequency' || view === 'level' || view === 'burst'
-  const unit = spectrum ? ' dBFS' : db ? ' dB' : ''
+  const db = view === 'magnitude' || view === 'level' || view === 'burst'
+  const phase = view === 'phase', delay = view === 'groupDelay'
+  const unit = db ? ' dB' : spectrum ? ' dBFS' : phase ? '°' : delay ? ' samples' : ''
   const scale = axis(view, samples.length - 1)
   const x = Float64Array.from(samples, (_, i) => scale.value(i))
   const tone = view === 'tone' && x.map((_, i) => testTone(i))
   const curve = Object.create(canvasPlot.curve)
   curve.init({ x, y: samples })
+  curve.pointRadius = 1.5
   const drawer = Object.create(canvasPlot.curveDrawerLinear)
   const area = Object.create(canvasPlot.area)
   area.init({ x: 0, y: 0 })
@@ -109,7 +119,7 @@ export function plotCanvas(surface, view, samples) {
     ctx.strokeStyle = color('line')
     ctx.fillStyle = color('muted')
 
-    const log = view === 'frequency' || logBins
+    const log = scale.log || logBins
     const map = Object.create(log ? canvasPlot.mapSemiLogX : canvasPlot.mapLinear)
     map.init({ min: scale.value(first), max: scale.value(last) }, { min: low, max: high })
     // mapSemiLogX shifts both axes by half a pixel.
@@ -118,7 +128,7 @@ export function plotCanvas(surface, view, samples) {
     area.height = height
     area.update()
     map.update(area)
-    grid(ctx, map, scale, log, unit, width, height)
+    grid(ctx, map, scale, log, delay ? '' : unit, width, height)
 
     // Keep the entire stroke visible for signals right on a boundary.
     area.p.x = 0
@@ -126,12 +136,21 @@ export function plotCanvas(surface, view, samples) {
     area.height += 4
     area.update()
     const start = Math.floor(first), end = Math.ceil(last)
+    let visible = false
     function trace(y, stroke, weight) {
       curve.samples.y = y
       curve.lineStyle = stroke
       curve.lineWidth = weight
       curve.updatePart(map, start, end - start + 1)
-      curve.drawPart(ctx, area, drawer, start, end)
+      if (!phase && !delay) return curve.drawPart(ctx, area, drawer, start, end)
+      // Break at response zeros and at the ±180° seam.
+      for (let i = start; i <= end; ++i) {
+        if (!Number.isFinite(y[i])) continue
+        const from = i
+        while (i < end && Number.isFinite(y[i + 1]) && (!phase || Math.abs(y[i + 1] - y[i]) <= 180)) ++i
+        curve.drawPart(ctx, area, drawer, from, i)
+        visible = true
+      }
     }
     if (tone) {
       ctx.setLineDash([4, 4])
@@ -143,6 +162,8 @@ export function plotCanvas(surface, view, samples) {
     })
     if (series.length === 1 && db)
       fill(ctx, curve.mSamples, start, end, width, height, curve.lineStyle)
+    if ((phase || delay) && !visible)
+      ctx.fillText('No measurable response', width / 2, height / 2, width)
 
     cursor.hidden = true
     function inspect(t) {
@@ -152,8 +173,15 @@ export function plotCanvas(surface, view, samples) {
       const pos = curve.mSamples.x[index]
       const prefix = view === 'samples' || view === 'impulse' ? 'n = ' : view === 'transfer' ? 'x = ' : ''
       const value = prefix + (spectrum ? Math.round(x[index]) : label(x[index])) + scale.unit
-      const levels = series.map((s, i) => (series.length > 1 ? i + 1 + ' · ' : '') + label(s[index]) + unit)
-      cursor.classList.toggle('right', pos > width / 2)
+      const levels = series.map((s, i) => {
+        const channel = series.length > 1 ? i + 1 + ' · ' : ''
+        if (!Number.isFinite(s[index])) return channel + '—'
+        if (db && Math.abs(s[index]) < 1e-8) return channel + '0 dB'
+        if (db && s[index] <= -140) return channel + '≤ -140 dB'
+        const level = label(s[index])
+        return channel + level + (delay && Math.abs(level) === 1 ? ' sample' : unit)
+      })
+      cursor.classList.toggle('right', left + pos > surface.clientWidth / 2)
       cursor.style.left = left + pos + 'px'
       cursor.style.top = top + 'px'
       cursor.style.height = height + 'px'

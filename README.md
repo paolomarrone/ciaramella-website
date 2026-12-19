@@ -30,8 +30,10 @@ Drag a knob up to increase its value or down to decrease it. Hold Shift for fine
 Use the play button beside a knob to sweep its range.
 
 Zoom a plot with Ctrl + wheel or the zoom buttons. Drag to pan.
-Double-click to resume automatic scaling. In Spectrum, toggle **Log** to
-spread out the low frequencies. The linear view includes DC.
+Double-click to resume automatic scaling. In Frequency, switch between
+magnitude, phase and group delay without losing the selected band.
+In Spectrum, toggle **Log** to spread out the low frequencies.
+The linear view includes DC.
 
 Signal plots use [canvasPlot.js](https://github.com/sdangelo/canvasPlot.js) by Stefano D’Angelo.
 
@@ -79,6 +81,7 @@ example use `<ciaramella-example example="saw"></ciaramella-example>`.
 | `ranges` | Knob ranges, e.g. `fc=30:12000:1:Hz,q=0.1:8:0.01` |
 | `input` | [Loop ID](js/loops.js), e.g. `sky-guide`, `guitar-di` or `drums` (default) |
 | `plot` | frequency, impulse, waveform, spectrum, tone, level, burst, samples, step, transfer (Input/Output for memoryless blocks), envelope, graph or code |
+| `response` | Initial curve in Frequency. Choose `magnitude` (default), `phase` or `groupDelay` |
 | `hide` | Space-separated parts to omit, e.g. `audio link` or `plot` |
 
 The [music credits](music.html) list the source and terms for each loop.

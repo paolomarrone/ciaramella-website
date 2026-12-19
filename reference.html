@@ -153,7 +153,7 @@ amp_process(&amp;gain, input, output, n);</pre>
       <p>Plots use test signals at 48 kHz, independently of the selected audio loop. Each measurement starts from reset. Playback uses the audio device's sample rate.</p>
       <p>Drag a knob up or down to adjust it. Hold Shift for fine adjustment. Zoom with two fingers, Ctrl + wheel or the zoom buttons. Drag to pan and use Fit to resume automatic scaling.</p>
       <ul>
-        <li>Frequency shows the magnitude of an 8192-sample impulse response from 20 Hz to 20 kHz. Interpret it as a frequency response only for linear time-invariant systems.</li>
+        <li>Frequency plots magnitude (dB), phase (wrapped to ±180°) or group delay (samples) from 20 Hz to 20 kHz. Phase and delay are omitted near response zeros. Try the <a href="examples.html#allpass">allpass</a> to see phase change at constant gain.</li>
         <li>Impulse shows the first samples after a unit impulse.</li>
         <li>Waveform and Spectrum start 100 ms after a generator resets. Waveform shows 10 ms of output. Spectrum shows peak levels in dBFS using an 8192-point FFT with a Hann window. Zoom horizontally to separate harmonics. Use <strong>Log</strong> to spread out the low frequencies. Switch back to linear to see DC.</li>
         <li>In the gain and balance lessons, 300 Hz tone overlays the output on the dashed input sine.</li>
@@ -161,6 +161,7 @@ amp_process(&amp;gain, input, output, n);</pre>
         <li>Samples shows the output for a 128-sample ramp from −1 to +1.</li>
         <li>Input/Output plots the output against inputs from −1 to +1. It is available only for memoryless blocks. Multiple inputs receive the same test signal.</li>
       </ul>
+      <p>Frequency assumes a linear, time-invariant system. It samples 641 logarithmically spaced frequencies and extends the impulse measurement from 8192 to at most 524288 samples for long decays.</p>
     </article>
   </div>
 </div>

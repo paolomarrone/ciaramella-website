@@ -19,7 +19,7 @@ const notes = {
   rc_lowpass3: 'Three lowpass stages in series roll off at 18 dB per octave. Each stage sweeps from 80 Hz to 8 kHz, with 800 Hz at the midpoint.',
   rc_highpass: 'Read the resistor voltage in a series RC circuit. The analog cutoff sweeps from 80 Hz to 8 kHz, with 800 Hz at the midpoint.',
   rl_split: 'Try headphones. Turn cutoff up to move the guitar from the highpass on the right to the lowpass on the left. The midpoint is 800 Hz.',
-  allpass: 'The magnitude stays flat. Watch the impulse change as the filter shifts phase.',
+  allpass: 'Sweep cutoff to move the −90° crossing. Switch to Magnitude to see the flat 0 dB response.',
   series_rlc: 'A single loop produces lowpass, bandpass and highpass outputs, in that order. Control q spans 0.5 to 10.',
   parallel_rlc: 'The parallel load gives a bandpass. The source resistor gives the complementary notch.',
   lc_ladder: 'A ladder of inductors and capacitors creates a steeper lowpass response.',

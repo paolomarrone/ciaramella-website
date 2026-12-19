@@ -44,7 +44,8 @@ add('wdf', 'rc_lowpass', 'RC lowpass', 'julia-delaney', { cutoff: 0.5 })
 examples.rc_lowpass3 = { ...examples.rc_lowpass, title: 'Three RC stages', entry: 'rc_lowpass3', code: listening.rc_lowpass3 }
 add('wdf', 'rc_highpass', 'RC highpass', 'drums-128', { cutoff: 0.5 })
 add('wdf', 'rl_split', 'RL split', 'guitar-di', { cutoff: 0.5 })
-add('wdf', 'allpass', 'First-order allpass', 'drums', { cutoff: 0.5 }, 'impulse')
+add('wdf', 'allpass', 'First-order allpass', 'drums', { cutoff: 0.5 })
+examples.allpass.response = 'phase'
 add('wdf', 'series_rlc', 'Series RLC', 'sky-guide', resonator)
 add('wdf', 'parallel_rlc', 'Parallel RLC', 'just-a-blip', resonator)
 add('wdf', 'lc_ladder', 'LC ladder', 'julia-delaney', { cutoff: 0.35 })

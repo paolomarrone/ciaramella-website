@@ -1,4 +1,4 @@
-import { bounds, logRange, titles, zoomX } from '../plot.js'
+import { bounds, logRange, responses, titles, zoomX } from '../plot.js'
 import { plotCanvas } from './plot-canvas.js'
 import { gestures } from './gestures.js'
 
@@ -9,8 +9,8 @@ export function plotView(root) {
   const tools = root.querySelector('.plot-tools')
   const log = tools.querySelector('.log-scale')
   let view, series, draw, area, cursor
-  let logBins = false
-  let auto, range, manual, frame, lastTime
+  let logBins = false, manual = false
+  let auto, range, frame, lastTime
 
   function visibleRange() {
     return logBins ? logRange(range) : range
@@ -38,21 +38,21 @@ export function plotView(root) {
   }
 
   function show(key, data) {
+    auto = bounds(key, data)
     if (key !== view || data.length !== series.length || data[0].length !== series[0].length) {
+      // Keep the zoomed frequency band, but fit the new vertical units.
+      manual = manual && Object.hasOwn(responses, view) && Object.hasOwn(responses, key)
+      range = manual ? [range[0], range[1], auto[2], auto[3]] : auto
+      surface.classList.toggle('manual', manual)
       view = key
       log.hidden = view !== 'spectrum'
       logBins = !log.hidden && log.getAttribute('aria-pressed') === 'true'
       draw = plotCanvas(surface, view, data[0])
       const outputs = data.length === 1 ? '1 output' : data.length + ' outputs'
-      surface.setAttribute('aria-label', titles[view] + ' at 48 kHz, ' + outputs)
+      surface.setAttribute('aria-label', (responses[view] || titles[view]) + ' at 48 kHz, ' + outputs)
       cursor = null
-      manual = false
-      range = null
-      surface.classList.remove('manual')
     }
     series = data
-    auto = bounds(view, series)
-    range ??= auto
     if (!frame) {
       lastTime = performance.now() - 16
       frame = requestAnimationFrame(animate)
@@ -87,7 +87,7 @@ export function plotView(root) {
     if (x == null) {
       x = first === 0 && (view === 'impulse' || view === 'spectrum') ? 0 : 0.5
       const sample = series[0][Math.round(first + x * dx)]
-      y = clamp((high - sample) / dy, 0, 1)
+      y = Number.isFinite(sample) ? clamp((high - sample) / dy, 0, 1) : 0.5
     }
     const [left, right] = zoomX(first, last, end, factor, x, panX, logBins)
     // Keep harmonic levels comparable when zooming in on a frequency band.

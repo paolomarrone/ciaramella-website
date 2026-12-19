@@ -1,4 +1,6 @@
-import { rate, toneHz } from './analysis.js'
+import { frequencyAt, rate, toneHz } from './analysis.js'
+
+export const responses = { magnitude: 'Magnitude (dB)', phase: 'Phase (°)', groupDelay: 'Group delay (samples)' }
 
 export const titles = {
   frequency: 'Frequency', impulse: 'Impulse', waveform: 'Waveform', spectrum: 'Spectrum', samples: 'Samples',
@@ -53,16 +55,31 @@ const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 // Horizontal coordinates are indices into the measured series.
 export function bounds(view, series) {
   const end = series[0].length - 1
-  const max = Math.max(...series.map(s => Math.max(...s)))
+  // Comparisons skip NaN gaps in phase and group delay.
+  let min = 0, max = -Infinity
+  for (const channel of series) {
+    for (const v of channel) {
+      if (v < min) min = v
+      if (v > max) max = v
+    }
+  }
+  if (view === 'phase') {
+    if (min < 0 && max <= 0) return [0, end, -180, 0]
+    if (max > 0 && min === 0) return [0, end, 0, 180]
+    return [0, end, -180, 180]
+  }
+  if (view === 'groupDelay') {
+    const high = Math.max(0, max)
+    return [0, end, min * 1.05, min === high ? 1 : high * 1.05]
+  }
   if (view === 'spectrum') {
     const low = Math.min(-96, max - 6)
     let last = end
     while (last > 128 && series.every(s => s[last] < low)) --last
     return [0, Math.min(end, Math.ceil(last * 1.1)), low, Math.max(0, max)]
   }
-  const min = Math.min(0, ...series.map(s => Math.min(...s)))
   if (view === 'level' || view === 'burst') return [0, end, Math.min(-30, min - 2), Math.max(0, max + 2)]
-  if (view === 'frequency') {
+  if (view === 'magnitude') {
     // Keep quiet signals and the measurement floor inside the 72 dB window.
     const high = max < 0.01 ? Math.min(0, max + 60) : max * 1.05
     const low = Math.max(high - 72, Math.min(-12, min * 1.05))
@@ -80,7 +97,7 @@ export function bounds(view, series) {
 }
 
 export function axis(view, n) {
-  const log = view === 'frequency'
+  const log = Object.hasOwn(responses, view)
   const frequency = log || view === 'spectrum'
   const samples = view === 'impulse' || view === 'samples'
   const start = view === 'transfer' ? -1 : 0
@@ -89,7 +106,8 @@ export function axis(view, n) {
   return {
     unit: frequency ? ' Hz' : samples || view === 'transfer' ? '' : ' ms',
     minStep: samples ? 1 : view === 'spectrum' ? end / n : 0,
-    value: i => log ? 20 * 1000 ** (i / n) : start + (end - start) * i / n
+    log,
+    value: i => log ? frequencyAt(i / n) : start + (end - start) * i / n
   }
 }
 
