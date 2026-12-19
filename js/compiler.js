@@ -76,16 +76,22 @@ export function buildCommand(project, target, { bindings = {}, headers = [] } = 
   return args.map(shellArg).join(' ')
 }
 
+// Source offsets must use the same line endings as a textarea.
+function editorText(text) {
+  return text.replace(/\r\n?/g, '\n')
+}
+
 export function graphs(project, { bindings, headers } = {}) {
   const { code, entry, values, filename = 'main.crm', files = {}, includePaths, debug } = project
   const includes = new Map()
-  const program = zampogna.buildGraph(code, {
-    filename, includePaths, bindings, debug,
+  const program = zampogna.buildGraph(editorText(code), {
+    filename, includePaths, bindings, debug, sourceMap: true,
     resolve,
     readFile: path => {
       const source = files[path] ?? sources[path]
-      if (source != null) includes.set(path, source)
-      return source
+      if (source == null) return
+      includes.set(path, source)
+      return editorText(source)
     }
   })
   const flat = zampogna.flatten(program, entry)
@@ -93,13 +99,15 @@ export function graphs(project, { bindings, headers } = {}) {
   let cache
   return {
     definitions: program.definitions,
+    sourceMap: program.sourceMap,
+    filename,
     includes,
     flat,
     values,
     inspect() {
       if (!cache || controls.some(k => values[k] !== cache.initial[k])) {
         const opts = compileOptions(project)
-        cache = { initial: opts.initial, snapshot: zampogna.inspect(flat, opts) }
+        cache = { initial: opts.initial, snapshot: zampogna.inspect(flat, { ...opts, sourceMap: true }) }
       }
       return cache.snapshot
     },

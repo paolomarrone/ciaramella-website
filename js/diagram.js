@@ -92,6 +92,11 @@ export function diagram(model, { stage = 'blocks', phase = 'process', instance =
       source.set(s, n)
     }
   }
+  const related = new Map()
+  function attach(id, node) {
+    if (!related.has(id)) related.set(id, new Set())
+    related.get(id).add(node.id)
+  }
   const fixed = new Set()
   // Keep the sign with a literal, including negative arguments to calls.
   if (blocks) nodes.forEach((n, i) => {
@@ -99,6 +104,7 @@ export function diagram(model, { stage = 'blocks', phase = 'process', instance =
     const value = source.get(n.inputs[0])
     if (value.op !== 'NUMBER') return
     fixed.add(n.inputs[0])
+    attach(n.id, value)
     nodes[i] = { ...n, op: 'NUMBER', inputs: [], value: -value.value }
     source.set(n.outputs[0], nodes[i])
   })
@@ -114,7 +120,10 @@ export function diagram(model, { stage = 'blocks', phase = 'process', instance =
     for (const n of nodes) {
       if (n.op !== 'VAR' || !n.inputs.length) continue
       names.set(n.inputs[0], n.name)
-      if (!outputs.has(n.outputs[0]) && n.initial == null) aliases.set(n.outputs[0], n.inputs[0])
+      if (!outputs.has(n.outputs[0]) && n.initial == null) {
+        aliases.set(n.outputs[0], n.inputs[0])
+        attach(source.get(n.inputs[0]).id, n)
+      }
     }
   }
   function port(s, name = '') {
@@ -168,6 +177,7 @@ export function diagram(model, { stage = 'blocks', phase = 'process', instance =
         if (node.op === 'NUMBER') {
           p.literal = label(node)
           fixed.add(p.signal)
+          attach(n.id, node)
         }
       }
       item.outputs.forEach((p, i) => { p.name ||= pins.get(child.outputs[i]).name })
@@ -187,6 +197,7 @@ export function diagram(model, { stage = 'blocks', phase = 'process', instance =
       if (blocks && first.op === 'NUMBER') {
         item.initial = label(first)
         fixed.add(n.initial)
+        attach(n.id, first)
       } else item.inputs.push({ ...port(n.initial, '@'), initial: true })
     }
     if (['PLUS_EXPR', 'TIMES_EXPR'].includes(n.op) && blocks) {
@@ -199,13 +210,21 @@ export function diagram(model, { stage = 'blocks', phase = 'process', instance =
     }
     if (n.op === 'IF_THEN_ELSE' && !blocks)
       item.inputs.forEach((p, i) => { p.name = i === 0 ? 'test' : i <= n.outputs.length ? 'then' : 'else' })
+    // Collect names and literals from visible nodes outwards. Unused
+    // aliases can form a cycle with no visible producer.
+    const ids = related.get(n.id)
+    if (ids) {
+      for (const id of ids)
+        for (const child of related.get(id) || []) ids.add(child)
+      item.related = [...ids]
+    }
     items.push(item)
   }
   if (init) {
     for (const [i, s] of graph.outputs.entries()) {
       const state = process.get(pair.state[i])
       const name = state.name || 'z⁻¹ #' + state.id
-      items.push({ id: 'init' + i, label: '@' + name, kind: 'output', inputs: [port(s)], outputs: [], links: [] })
+      items.push({ id: 'init' + i, raw: state, label: '@' + name, kind: 'output', inputs: [port(s)], outputs: [], links: [] })
     }
   }
 
