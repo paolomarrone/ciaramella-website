@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<title>Guitar rig · Ciaramella</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ciaramella">
+<meta property="og:title" content="Guitar rig">
+<meta property="og:description" content="Switch between overdrive, distortion and fuzz on a clean guitar recording.">
+<meta property="og:url" content="https://ciaramella.lallero.dev/examples/guitar_rig/">
+<meta property="og:image" content="https://ciaramella.lallero.dev/assets/previews/guitar_rig.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/images/favicon.ico">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/examples.css">
+<script type="module" src="js/components/site-shell.js"></script>
+<script type="module" src="js/ciaramella-example.js"></script>
+<script type="module" src="js/examples.js"></script>
+</head>
+<body>
+<site-nav></site-nav>
+<main class="wrap">
+<header class="intro">
+  <h1>Examples</h1>
+  <p>Use ▶ next to a knob to animate it.</p>
+</header>
+<div class="docs">
+  <nav class="chooser" aria-label="Examples"></nav>
+  <section class="selection">
+    <select aria-label="Choose an example"></select>
+    <h2></h2>
+    <p class="description"></p>
+    <ciaramella-example example="guitar_rig"></ciaramella-example>
+    <div class="more">
+      <a class="source" href="https://github.com/paolomarrone/Zampogna">Zampogna source <span data-icon="external"></span></a>
+      <a class="next"></a>
+    </div>
+    <p class="credit" data-examples="fx_phaser" hidden>Inspect a <a href="webide.html#example=allpass">single allpass</a> in the phase view.</p>
+    <p class="credit" data-examples="fx_comp" hidden>Compare the <a href="webide.html#example=fx_noise_gate">noise gate</a> on drum tails.</p>
+    <p class="credit" data-examples="buchla" hidden>Based on <a href="https://dafx.de/paper-archive/2013/papers/44.dafx2013_submission_56.pdf">Parker &amp; D’Angelo, DAFx-13</a> and <a href="https://dangelo.audio/assets/code/buchla_lp_gate.m">D’Angelo’s Octave model</a>.</p>
+    <p class="credit" data-examples="clipper" hidden>Diode model from <a href="https://dangelo.audio/dafx19-omega">D’Angelo, Gabrielli &amp; Turchet, DAFx-19</a>.</p>
+    <p class="credit" data-examples="synth_mono guitar_rig auto_wah fx_phaser fx_comp sidechain fx_eq_3band" hidden>Independent reimplementation of <a href="https://github.com/Orastron/brickworks/tree/f412e503a08c3ee2656561890eef64365b5a76b7/examples">Orastron’s Brickworks examples</a>.</p>
+  </section>
+</div>
+</main>
+<site-footer></site-footer>
+</body>
+</html>

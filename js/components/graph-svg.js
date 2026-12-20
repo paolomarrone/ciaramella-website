@@ -156,7 +156,7 @@ function body(n) {
     return svg
   }
   if (n.prefix) return box(8) + text(13, y, '‹', 'sign') + text(x + 7, y, label)
-  if (n.control) return box(y) + text(14, y, label, '', 'start') + text(w - 13, y, '', 'reading', 'end')
+  if (n.control) return box(y) + text(14, y, label, '', 'start') + text(w - 13, y, n.reading ?? '', 'reading', 'end')
   if (n.initial) return box(y) + text(13, y, label, '', 'start') + text(w - 12, y, '@' + n.initial, 'seed', 'end')
   if (kind === 'op' || kind === 'delay') return box(11) + text(x, y, label, label.length < 2 ? 'sign' : 'func')
   return box(y) + text(x, y, label)

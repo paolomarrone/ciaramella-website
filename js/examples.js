@@ -25,28 +25,49 @@ const select = document.querySelector('.selection select')
 const demo = document.querySelector('ciaramella-example')
 const ids = Object.values(groups).flat()
 fillExamples(select)
-select.onchange = () => { location.hash = select.value }
+select.onchange = () => navigate(path(select.value))
 for (const [title, ids] of Object.entries(groups)) {
   const section = document.createElement('h3')
   section.textContent = title
   nav.append(section)
   for (const id of ids) {
     const link = document.createElement('a')
-    link.href = '#' + id
+    link.href = path(id)
     link.textContent = examples[id].title
     nav.append(link)
   }
+}
+
+function path(id) {
+  return '/examples/' + id + '/'
+}
+
+function navigate(url) {
+  if (location.pathname === url) return
+  history.pushState(null, '', url)
+  show()
+}
+
+// Keep normal link behaviour for opening a demo in another tab.
+document.querySelector('.docs').onclick = event => {
+  const link = event.target.closest('.chooser a, a.next')
+  if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  navigate(link.pathname)
 }
 
 function show() {
   const hash = exampleId(location.hash.slice(1))
   if (Object.hasOwn(examples, hash) && !ids.includes(hash))
     return location.replace('webide.html#example=' + hash)
-  const id = ids.includes(hash) ? hash : ids[0]
+  if (ids.includes(hash)) history.replaceState(null, '', path(hash))
+
+  const id = ids.find(id => location.pathname.startsWith(path(id))) || ids[0]
   const example = examples[id]
+  document.title = (location.pathname === '/examples.html' ? 'Examples' : example.title) + ' · Ciaramella'
   const next = ids[(ids.indexOf(id) + 1) % ids.length]
   for (const link of nav.querySelectorAll('a'))
-    link.setAttribute('aria-current', link.hash === '#' + id ? 'location' : 'false')
+    link.setAttribute('aria-current', link.pathname === path(id) ? 'location' : 'false')
   select.value = id
   document.querySelector('.selection h2').textContent = example.title
   document.querySelector('.description').textContent = notes[id]
@@ -56,9 +77,9 @@ function show() {
   for (const note of document.querySelectorAll('[data-examples]'))
     note.hidden = !note.dataset.examples.split(' ').includes(id)
   const link = document.querySelector('.next')
-  link.href = '#' + next
+  link.href = path(next)
   link.innerHTML = examples[next].title + icon('arrow')
   demo.load(example)
 }
-window.addEventListener('hashchange', show)
+window.addEventListener('popstate', show)
 show()

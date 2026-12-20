@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "previews": "node scripts/previews.js",
     "sync": "node scripts/sync.js",
     "test": "node --test"
   }

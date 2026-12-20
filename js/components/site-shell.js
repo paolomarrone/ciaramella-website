@@ -1,7 +1,7 @@
 import { icon } from '../icons.js'
 
 const links = { learn: 'Learn', reference: 'Reference', library: 'Library', examples: 'Examples', papers: 'Research' }
-const page = location.pathname.split('/').pop().split('.')[0]
+const page = location.pathname.split('/')[1].split('.')[0]
 const root = document.documentElement
 const repo = 'https://github.com/paolomarrone/Zampogna'
 

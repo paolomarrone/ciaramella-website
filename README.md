@@ -134,3 +134,13 @@ the commit ID. Knob ranges, tracks and views live in [js/catalog.js](js/catalog.
 
 Use `npm run sync -- --preview` to try uncommitted examples with the current browser compiler.
 Run the regular sync after committing them to restore links to the source revision.
+
+## Link previews
+
+Share a gallery example at `/examples/buchla/`. Older links such as
+`/examples.html#buchla` open the same demo but share the gallery preview.
+
+Run `npm run previews` after changing the gallery, its graphs or the page descriptions
+in [scripts/previews.js](scripts/previews.js). It uses Chromium (`CHROME` overrides
+the executable) to render the images. Publish `examples/` and `assets/previews/`
+alongside the main pages.
