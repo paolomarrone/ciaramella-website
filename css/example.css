@@ -245,8 +245,8 @@ select { background:var(--bg); height:39px; border:1px solid var(--line); border
   .transport { padding:12px; gap:10px }
   .audio { flex:1 }
   .input { flex:1; min-width:0 }
-  :host(:not([studio])) .play { width:min(97px,25cqw) }
-  :host(:not([studio])) .audio:has(.input[hidden]) .play { width:100% }
+  :host(:not([studio])) .play { flex:1; min-width:min(97px,25cqw) }
+  :host(:not([studio])) .input { flex:2 }
   .params { flex-basis:100%; gap:10px; grid-template-columns:repeat(auto-fill,minmax(min(158px,100%),1fr)) }
   .parameter { max-width:none }
   .parameter div { font-size:11px }

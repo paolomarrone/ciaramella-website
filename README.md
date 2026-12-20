@@ -129,6 +129,8 @@ npm test
 Use a clean checkout. On a release tag, sync copies its browser bundle.
 For development, run `npm ci` in Zampogna first. Sync builds the compiler
 in memory and writes only to this site's `js/vendor/`. The snapshot includes
-the example sources and the commit ID. Knob ranges and listening presets
-live in [js/catalog.js](js/catalog.js). The listening versions of the RC, RL
-and sample-and-hold examples live in [js/audio-examples.js](js/audio-examples.js).
+the example sources, block presets from Zampogna's `examples/index.js` and
+the commit ID. Knob ranges, tracks and views live in [js/catalog.js](js/catalog.js).
+
+Use `npm run sync -- --preview` to try uncommitted examples with the current browser compiler.
+Run the regular sync after committing them to restore links to the source revision.

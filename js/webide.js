@@ -1,4 +1,5 @@
-import { examples, fillExamples } from './catalog.js'
+import { examples, fillExamples, playground } from './catalog.js'
+import { licenses } from './vendor/examples.js'
 import { move, position, trackEdits } from './editor-history.js'
 import { mobileLayout } from './mobile.js'
 import { graphs, settings, exportSettings, buildCommand, formatPairs } from './compiler.js'
@@ -113,6 +114,10 @@ function exportFiles() {
     const options = exportSettings(bindings.value, headers.value)
     const model = graphs(demo.project, options)
     for (const [name, str] of model.includes) sources.push({ name, str })
+    for (const [name, str] of Object.entries(licenses)) {
+      const source = name.replace(/\.LICENSE$/, '.crm')
+      if (filename === source || model.includes.has(source)) sources.push({ name, str })
+    }
     const files = model.compile(target.value)
     command.querySelector('code').textContent = buildCommand(demo.project, target.value, options)
     command.hidden = false
@@ -350,7 +355,7 @@ function splitter(id, initial) {
 splitter('column', 42)
 splitter('row', 58)
 
-fillExamples($('#examples'))
+fillExamples($('#examples'), playground)
 $('#examples').onchange = e => {
   if (e.target.value) add(examples[e.target.value])
   e.target.value = ''

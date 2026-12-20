@@ -9,6 +9,8 @@
 .more { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; margin:14px 0; font-size:15px; font-weight:600 }
 .more a { display:flex; gap:7px; align-items:center }
 .more svg { color:var(--orange) }
+.next { margin-left:auto }
+.credit a { color:var(--active) }
 .credit { color:var(--secondary); font-size:14px }
 @media(max-width:1040px) {
   .chooser { display:none }

@@ -50,7 +50,7 @@ test('closed calls, flat instances and a shared control calculation', () => {
   assert.equal(flat.at('rc_lowpass(a,').filter(n => n.kind === 'delay').length, 1)
   const optimized = view(model, 'optimized')
   assert.equal(optimized.at('pow').length, 1)
-  assert.deepEqual(optimized.text(optimized.at('pow')[0]), ['pow(100, cutoff)'])
+  assert.deepEqual(optimized.text(optimized.at('pow')[0]), ['pow(10, 2 * cutoff)'])
   assert.equal(optimized.at('delay1', 0, '<wdf.crm>').length, 3)
   assert.ok(optimized.at('rc_lowpass(a,').some(n => n.label === 'pow'))
 })

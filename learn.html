@@ -79,18 +79,7 @@ low, high = split(x, fc) {
     <article id="conditions">
       <h2>Conditional execution</h2>
       <p>A tremolo varies the volume in a repeating pattern. When <code>enabled</code> is off, the signal passes through unchanged and the oscillator stops advancing.</p>
-      <ciaramella-example entry="tremolo" input="the-boss" controls="enabled,rate" values="enabled=1,rate=4" ranges="enabled=0:1:1,rate=0.5:12:0.1:Hz:log" plot="envelope">
-include &lt;osc.crm&gt;
-
-y = tremolo(x, enabled, rate) {
-    y = if (enabled) {
-        p, _ = phase_gen(rate)
-        y = x * abs(2 * p - 1)
-    } else {
-        y = x
-    }
-}
-      </ciaramella-example>
+      <ciaramella-example example="tremolo"></ciaramella-example>
       <p class="try">Set <code>rate</code> to 0.5 Hz. Tap <code>enabled</code> twice to pause and resume the fade. Move <code>phase_gen</code> above the <code>if</code> to keep it running.</p>
     </article>
     <article id="library">
@@ -123,13 +112,13 @@ y = voice(hz, attack) {
     y = env * osc_saw(phase, step)
 }
       </ciaramella-example>
-      <p class="try">Replace <code>osc_saw(phase, step)</code> with <code>osc_pulse(phase, step, 0.25)</code>. Keep the pitch fixed and compare the timbres.</p>
+      <p class="try">Replace <code>osc_saw(phase, step)</code> with <code>osc_pulse(phase, step, 0.25)</code>. Keep the pitch fixed and compare the timbres. Then try the <a href="webide.html#example=synth_simple">simple lead</a>.</p>
     </article>
     <article id="wdf">
       <h2>Wave digital filters</h2>
       <p>A series adaptor connects a resistor, a capacitor and a voltage source. The capacitor reflects the incoming wave one sample later. The knob varies <code>R</code> to sweep the analog cutoff from 80 Hz to 8 kHz.</p>
       <ciaramella-example example="rc_lowpass" plot="graph"></ciaramella-example>
-      <p class="try">Replace <code>0.5 * (aC + bC)</code> with <code>0.5 * (aR + bR)</code> to measure the resistor voltage. What happens to the low frequencies?</p>
+      <p class="try">Replace <code>0.5 * (aC + bC)</code> with <code>-0.5 * (aR + bR)</code> to measure the resistor voltage. What happens to the low frequencies?</p>
     </article>
     <article id="generation">
       <h2>Code generation</h2>

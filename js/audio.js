@@ -140,7 +140,7 @@ function processor(session, name) {
     node.disconnect(volume)
     volume.disconnect()
   }
-  const position = owner.project.code === sources['wdf/mass_spring_damper/mass_spring_damper.crm']
+  const position = owner.project.code === sources['wdf/mass_spring_damper.crm']
   return { source, inputs, outputs, src, position, node, volume, ready, release }
 }
 

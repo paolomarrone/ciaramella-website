@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { examples, groups } from '../js/catalog.js'
+import { examples, groups, playground } from '../js/catalog.js'
 import { loopGroups, loops } from '../js/loops.js'
 import { buildCommand, diagnostic, exportSettings, graphs, settings } from '../js/compiler.js'
 import { measure } from '../js/analysis.js'
@@ -34,12 +34,15 @@ test('the audio menu and credits cover each loop once', () => {
   }
 })
 
-test('the menu covers the snapshot and lists each entry once', () => {
-  const projects = Object.values(groups).flat().map(id => examples[id])
-  assert.equal(new Set(projects.map(p => p.entry)).size, projects.length)
-  const files = [...new Set(projects.map(p => p.filename))]
-  const entries = Object.keys(sources).filter(name => name.split('/').length === 3)
-  assert.deepEqual(files.sort(), entries.sort())
+test('each menu entry resolves to one source and the Playground contains the gallery', () => {
+  const ids = Object.values(playground).flat()
+  assert.equal(new Set(ids).size, ids.length)
+  for (const id of Object.values(groups).flat()) assert.ok(ids.includes(id), id)
+  for (const id of ids) {
+    const { code, filename } = examples[id]
+    assert.ok(code, filename)
+    assert.equal(code, sources[filename])
+  }
 })
 
 for (const project of Object.values(examples)) {
@@ -184,6 +187,17 @@ test('local includes preserve the spelling of tab names', () => {
     files: { 'lib/più #1.crm': 'y = twice(x) { y = x + x; }' }
   })
   assert.deepEqual([...model.includes.keys()], ['lib/più #1.crm'])
+})
+
+test('saved synth and dynamics tabs still export their includes under the original paths', () => {
+  for (const [id, file] of [['synth_simple', 'synth.crm'], ['fx_comp', 'dynamics.crm']]) {
+    const project = examples[id]
+    const filename = `brickworks/${id}/${id}.crm`
+    const code = project.code.replace(`"${file}"`, `"../${file}"`)
+    const model = graphs({ ...project, filename, code })
+    assert.deepEqual([...model.includes.keys()], ['brickworks/' + file])
+    assert.equal(model.processor().outputs, 1)
+  }
 })
 
 test('diagnostics point to the source file that failed to parse', () => {

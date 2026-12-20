@@ -1,6 +1,13 @@
 import { zampogna } from './vendor/zampogna-web.js'
 import { sources } from './vendor/examples.js'
 
+// Saved Playground tabs may still include the two shared files by their old paths.
+const exampleFiles = {
+  ...sources,
+  'brickworks/dynamics.crm': sources['effects/dynamics.crm'],
+  'brickworks/synth.crm': sources['synth/synth.crm']
+}
+
 // Tab names are file paths. Spaces, # and ? are literal characters.
 function resolve(from, name) {
   const path = name.startsWith('/') ? name : from.slice(0, from.lastIndexOf('/') + 1) + name
@@ -88,7 +95,7 @@ export function graphs(project, { bindings, headers } = {}) {
     filename, includePaths, bindings, debug, sourceMap: true,
     resolve,
     readFile: path => {
-      const source = files[path] ?? sources[path]
+      const source = files[path] ?? exampleFiles[path]
       if (source == null) return
       includes.set(path, source)
       return editorText(source)
