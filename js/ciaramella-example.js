@@ -1,4 +1,4 @@
-import { examples } from './catalog.js'
+import { examples, exampleId } from './catalog.js'
 import './components/graph-view.js'
 import { graphs, diagnostic } from './compiler.js'
 import { play, stop, change, bypass, switchProgram } from './audio.js'
@@ -210,7 +210,7 @@ class CiaramellaExample extends HTMLElement {
     this.theme.observe(document.documentElement, { attributeFilter: ['data-theme'] })
     if (this.project) return this.refresh()
     if (this.studio) return
-    const id = this.getAttribute('example')
+    const id = exampleId(this.getAttribute('example'))
     if (id && !Object.hasOwn(examples, id)) {
       this.error('Unknown example: ' + id)
       return
@@ -254,6 +254,10 @@ class CiaramellaExample extends HTMLElement {
     this.$('.generated').textContent = ''
     this.$('.filename').textContent = this.project.filename?.split('/').pop() || this.project.entry + '.crm'
     this.renderCode(this.project.code)
+    if (!this.studio) {
+      if (document.readyState === 'complete') this.showEntry()
+      else window.addEventListener('load', () => this.showEntry(), { once: true })
+    }
     const input = this.$('.input')
     input.value = this.project.input
     if (!input.value) input.value = defaults.input
@@ -264,6 +268,13 @@ class CiaramellaExample extends HTMLElement {
       (key, value) => change(this, key, value), () => this.updateValues())
     this.link()
     if (!lazy) this.refresh()
+  }
+
+  showEntry() {
+    const field = this.$('.editor textarea')
+    const row = this.$('.editor .entry')?.parentElement
+    if (row && !field.scrollTop && row.offsetTop > field.clientHeight / 2)
+      field.scrollTop = row.offsetTop
   }
 
   replaceCode(code) {

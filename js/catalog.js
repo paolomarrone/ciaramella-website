@@ -65,8 +65,7 @@ add('lc_ladder', 'LC ladder', 'julia-delaney')
 add('guitar_pickup', 'Guitar pickup', 'guitar-di')
 add('mass_spring_damper', 'Mass–spring–damper', 'beatbox', 'impulse')
 
-add('pluck', 'Buchla lowpass-gate', '',
-  'graph', { dry: toggle })
+add('buchla', 'Buchla lowpass-gate', '', 'graph', { dry: toggle })
 
 add('guitar_rig', 'Guitar rig', 'guitar-di', 'graph',
   { pedal: [1, 3, 1], amount: percent, cabinet: toggle })
@@ -81,7 +80,7 @@ add('spring', 'Spring percussion', '', 'graph',
 
 export const groups = {
   'Start here': ['tremolo', 'sample_hold', 'eq3'],
-  Synths: ['saw', 'pluck', 'synth_mono'],
+  Synths: ['saw', 'buchla', 'synth_mono'],
   Guitar: ['guitar_rig', 'auto_wah', 'clipper'],
   Effects: ['fx_phaser', 'fx_comp', 'sidechain', 'fx_eq_3band'],
   'Physical models': ['guitar_pickup', 'spring']
@@ -93,6 +92,10 @@ export const playground = {
   Pedals: ['fx_drive', 'fx_dist', 'fx_fuzz', 'fx_wah', 'fx_cab'],
   'Wave digital filters': ['rc_lowpass3', 'rc_highpass', 'rl_split', 'allpass', 'series_rlc',
     'parallel_rlc', 'lc_ladder', 'mass_spring_damper']
+}
+
+export function exampleId(id) {
+  return id === 'pluck' ? 'buchla' : id
 }
 
 export function fillExamples(select, menu = groups) {

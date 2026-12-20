@@ -1,4 +1,4 @@
-import { examples, fillExamples, playground } from './catalog.js'
+import { examples, exampleId, fillExamples, playground } from './catalog.js'
 import { licenses } from './vendor/examples.js'
 import { move, position, trackEdits } from './editor-history.js'
 import { mobileLayout } from './mobile.js'
@@ -432,7 +432,7 @@ function savedSession() {
 }
 
 function linkedProject() {
-  const id = new URLSearchParams(location.hash.slice(1)).get('example')
+  const id = exampleId(new URLSearchParams(location.hash.slice(1)).get('example'))
   if (Object.hasOwn(examples, id)) return examples[id]
   if (location.hash.startsWith('#project=')) {
     try {

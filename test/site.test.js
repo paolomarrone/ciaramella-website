@@ -6,7 +6,7 @@ import { loopGroups, loops } from '../js/loops.js'
 import { buildCommand, diagnostic, exportSettings, graphs, settings } from '../js/compiler.js'
 import { measure } from '../js/analysis.js'
 import { bounds, plotOptions, titles } from '../js/plot.js'
-import { sources } from '../js/vendor/examples.js'
+import { presets, sources } from '../js/vendor/examples.js'
 
 function check(project) {
   const model = graphs(project)
@@ -197,6 +197,25 @@ test('saved synth and dynamics tabs still export their includes under the origin
     const model = graphs({ ...project, filename, code })
     assert.deepEqual([...model.includes.keys()], ['brickworks/' + file])
     assert.equal(model.processor().outputs, 1)
+  }
+})
+
+test('saved patches can run either the edited demo or the included model', () => {
+  const models = {
+    auto_wah: 'fx_wah', clipper: 'diode_clipper',
+    sidechain: 'fx_comp', spring: 'mass_spring_damper'
+  }
+  for (const [entry, model] of Object.entries(models)) {
+    const file = examples[entry].filename
+    const project = {
+      filename: `patches/${entry}.crm`, entry, values: {},
+      code: `include "../${file}"\ny = ${entry}(x) { y = x * 2; }`
+    }
+    const patch = graphs(project)
+    assert.ok(patch.includes.has(file))
+    assert.equal(measure(patch.processor(), 'impulse', {})[0][0], 2)
+    const original = graphs({ ...project, entry: model, values: presets[model].values })
+    assert.equal(original.processor().inputs, 1)
   }
 })
 

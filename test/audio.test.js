@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bypass, change, play, stop, switchProgram } from '../js/audio.js'
+import { examples } from '../js/catalog.js'
 import { followAudio } from '../js/components/live-plot.js'
 
 const low = { source: 'low', inputs: 1, outputs: 1 }
@@ -56,6 +57,17 @@ function audio(t) {
   })
   return { owner, loop, nodes, worklet }
 }
+
+test('only the displacement output needs the spring listening gain', async t => {
+  const { owner, nodes } = audio(t)
+  owner.project = examples.mass_spring_damper
+  await play(owner, low, 'file', new Blob())
+  assert.ok(nodes[0].gain.value > 1)
+
+  owner.project = examples.spring
+  await play(owner, { ...high, inputs: 0 })
+  assert.equal(nodes[1].gain.value, 0.15)
+})
 
 test('switching loops while a download is pending starts only the latest choice', async t => {
   const { owner, loop, nodes } = audio(t)

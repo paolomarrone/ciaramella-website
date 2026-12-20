@@ -1,11 +1,18 @@
 import { zampogna } from './vendor/zampogna-web.js'
-import { sources } from './vendor/examples.js'
+import { presets, sources } from './vendor/examples.js'
 
 // Saved Playground tabs may still include the two shared files by their old paths.
 const exampleFiles = {
   ...sources,
   'brickworks/dynamics.crm': sources['effects/dynamics.crm'],
   'brickworks/synth.crm': sources['synth/synth.crm']
+}
+
+// Saved patches already define the demo now appended to their model.
+const patchModels = {}
+for (const name of ['auto_wah', 'clipper', 'sidechain', 'spring']) {
+  const { filename } = presets[name]
+  patchModels[filename] = sources[filename].split('\ny = ' + name + '(', 1)[0].trimEnd()
 }
 
 // Tab names are file paths. Spaces, # and ? are literal characters.
@@ -95,8 +102,10 @@ export function graphs(project, { bindings, headers } = {}) {
     filename, includePaths, bindings, debug, sourceMap: true,
     resolve,
     readFile: path => {
-      const source = files[path] ?? exampleFiles[path]
+      let source = files[path] ?? exampleFiles[path]
       if (source == null) return
+      if (filename.startsWith('patches/') && source === sources[path])
+        source = patchModels[path] ?? source
       includes.set(path, source)
       return editorText(source)
     }

@@ -1,4 +1,4 @@
-import { examples, groups, fillExamples } from './catalog.js'
+import { examples, groups, exampleId, fillExamples } from './catalog.js'
 import { revision } from './vendor/examples.js'
 import { icon } from './icons.js'
 
@@ -7,7 +7,7 @@ const notes = {
   sample_hold: 'Set period to 1 for the original drums. Turn it up to 16 and listen to the cymbals.',
   eq3: 'Cut the mids and boost the bass. Change 1000 in the code to move the middle band to another frequency.',
   saw: 'In Spectrum, set frequency to 0.8. Toggle antialiasing and watch the peak near 1.74 kHz.',
-  pluck: 'Turn on dry to hear the two continuous oscillators. Switch it off and shorten decay to hear the gate shape each note.',
+  buchla: 'Turn on dry to hear the two continuous oscillators. Switch it off and shorten decay to hear the gate shape each note.',
   synth_mono: 'Keep gate on and change key for legato. Turn up wheel to add vibrato to the detuned oscillators.',
   guitar_rig: 'Switch pedal between overdrive (1), distortion (2) and fuzz (3). Toggle cabinet to hear the speaker filter.',
   auto_wah: 'The harder the pick attack, the higher the filter sweeps. Set sensitivity to zero to control it by hand with position.',
@@ -39,7 +39,7 @@ for (const [title, ids] of Object.entries(groups)) {
 }
 
 function show() {
-  const hash = location.hash.slice(1)
+  const hash = exampleId(location.hash.slice(1))
   if (Object.hasOwn(examples, hash) && !ids.includes(hash))
     return location.replace('webide.html#example=' + hash)
   const id = ids.includes(hash) ? hash : ids[0]
